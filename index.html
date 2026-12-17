@@ -22,6 +22,8 @@ button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:start}
+input[type=date]::-webkit-date-and-time-value{text-align:start}
 :focus-visible{outline:3px solid var(--sup);outline-offset:2px}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
@@ -70,33 +72,35 @@ header .sub{display:flex;justify-content:space-between;align-items:center;font-s
 .toast.show{opacity:1}
 </style>
 <main class="wrap">
+<style>
+.go{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}
+.goBtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;min-height:150px;padding:16px;border-radius:20px;border:0;color:#fff;position:relative;overflow:hidden}
+.goBtn.cd{background:var(--sup)}.goBtn.lf{background:light-dark(#e4e4e1,#2b2d31);color:var(--ink);border:3px solid light-dark(#1b4e6b,#235f80)}
+.goBtn.lf .done{background:light-dark(#1b4e6b,#235f80);color:#fff}
+.goBtn .k{font-size:28px;font-weight:800;line-height:1.1}
+.goBtn b{font-size:15px;font-weight:600;line-height:1.35}
+.goBtn span.sub{font-size:13px;opacity:.9;margin-top:auto}
+.goBtn .done{position:absolute;top:12px;right:12px;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+.goBtn.cd{background:light-dark(#1b4e6b,#235f80)}
+</style>
 <section id="v-log">
  <div class="card">
   <div class="row">
    <div><label for="fDate">日期</label><input type="date" id="fDate"></div>
    <div><label for="fW">體重 kg</label><input type="number" id="fW" inputmode="decimal" step="0.1" placeholder="例 72.4"></div>
-   <div><label for="fF">體脂 %</label><input type="number" id="fF" inputmode="decimal" step="0.1" placeholder="選填"></div>
   </div>
  </div>
- <div class="card">
-  <label>今天練什麼</label>
-  <div class="chips" id="focusChips"></div>
-  <div class="exh ex" style="margin:10px 0 4px"><span>動作</span><span style="text-align:center">組</span><span style="text-align:center">次</span><span style="text-align:center">kg</span><span></span></div>
-  <div id="exList"></div>
-  <div class="chips" id="presetChips"></div>
-  <button id="addEx" style="width:100%">＋ 新增動作</button>
+ <div class="go">
+  <button class="goBtn cd" id="goCardio"><span class="k">有氧</span><b id="gcPlan"></b><span class="sub" id="gcSub"></span><span class="done hidden" id="gcDone">✓</span></button>
+  <button class="goBtn lf" id="goLift"><span class="k">重訓</span><b id="glPlan"></b><span class="sub" id="glSub"></span><span class="done hidden" id="glDone">✓</span></button>
  </div>
  <div class="card">
-  <div class="row">
-   <div><label for="fCardio">有氧</label><select id="fCardio"><option value="">無</option><option>跑步機</option><option>飛輪</option><option>划船機</option><option>橢圓機</option><option>爬梯機</option><option>戶外跑</option><option>其他</option></select></div>
-   <div><label for="fMins">有氧分鐘</label><input type="number" id="fMins" inputmode="numeric" placeholder="0"></div>
-  </div>
-  <label style="margin-top:12px">精神狀態</label>
+  <label>精神狀態</label>
   <div class="energy" id="energy"></div>
   <label for="fNote" style="margin-top:12px">備註</label>
   <textarea id="fNote" rows="2" placeholder="睡眠、飲食、哪裡痠痛、PR…"></textarea>
  </div>
- <div class="save"><button id="delDay">刪除</button><button class="pri" id="saveDay">儲存這天紀錄</button></div>
+ <div class="save"><button id="delDay">刪除這天</button><button class="pri" id="saveDay">儲存體重與備註</button></div>
 </section>
 
 <style>
@@ -104,7 +108,7 @@ header .sub{display:flex;justify-content:space-between;align-items:center;font-s
 #chart{width:100%;height:220px;display:block;margin-top:10px}
 .big{font-size:34px;font-weight:700}
 .stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.stat div{border:1px solid var(--line);border-radius:14px;padding:10px}
+.stat>div{border:1px solid var(--line);border-radius:14px;padding:10px}
 .stat span{font-size:13px;color:var(--mute)}
 .bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--acc)}
 .hist{list-style:none;margin:0;padding:0}
@@ -119,10 +123,6 @@ header .sub{display:flex;justify-content:space-between;align-items:center;font-s
  <div class="card">
   <div class="seg" id="rangeSeg"><button data-r="30" class="on">30 天</button><button data-r="90">90 天</button><button data-r="365">一年</button><button data-r="0">全部</button></div>
   <svg id="chart" role="img" aria-label="體重趨勢圖"></svg>
- </div>
- <div class="card">
-  <h2 style="font-size:24px">目標進度</h2>
-  <div id="goalBox" style="margin-top:8px;color:var(--mute)">到「月計畫」設定本月目標體重後，這裡會顯示進度。</div>
  </div>
  <div class="card">
   <div class="stat" id="statBox"></div>
@@ -159,26 +159,81 @@ header .sub{display:flex;justify-content:space-between;align-items:center;font-s
   <h2 style="font-size:24px">本月總結</h2>
   <div class="stat" id="mSum" style="margin-top:10px"></div>
  </div>
- <div class="card">
-  <h2 style="font-size:24px;margin-bottom:10px">本月目標</h2>
-  <div class="row">
-   <div><label for="pTarget">目標體重 kg</label><input type="number" id="pTarget" inputmode="decimal" step="0.1"></div>
-   <div><label for="pDays">目標訓練天數</label><input type="number" id="pDays" inputmode="numeric"></div>
-  </div>
-  <label for="pGoal" style="margin-top:12px">這個月想達成</label>
-  <textarea id="pGoal" rows="2" placeholder="例：深蹲突破 100kg、每週 3 次有氧"></textarea>
- </div>
- <div class="card">
-  <h2 style="font-size:24px;margin-bottom:10px">每週分配</h2>
+ <style>
+ .wd{border-top:1px solid var(--line);padding:12px 0}
+ .wd:first-of-type{border-top:0}
+ .wd .h1{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center}
+ .wd .h2{display:grid;grid-template-columns:52px minmax(0,1fr) 72px;gap:8px;align-items:center;margin-top:6px}
+ .wkc{margin:0;gap:5px}.wkc button{min-height:34px;font-size:13px;padding:0 9px}
+ .wd b{font-size:15px}.wd small{font-size:12px;color:var(--mute)}
+ .wd.today b{color:var(--acc)}
+ .wkNote{font-size:13px;color:var(--mute);margin:6px 0 0}
+ </style>
+ <div class="card" id="weekCard">
+  <div class="mnav"><button id="wPrev" aria-label="上一週">‹</button><div style="text-align:center"><h2 style="font-size:22px">每週課表</h2><small id="wRange" style="color:var(--mute)"></small></div><button id="wNext" aria-label="下一週">›</button></div>
+  <p class="wkNote" id="wNote"></p>
   <div id="weekPlan"></div>
+  <datalist id="dlParts"><option>胸、肩、三頭肌</option><option>背、二頭肌</option><option>腿、臀、核心</option><option>全身</option><option>休息</option></datalist>
  </div>
- <div class="save"><button id="copyPrev">沿用上月</button><button class="pri" id="savePlan">儲存月計畫</button></div>
+ <div class="save"><button id="wCopy">沿用上週</button><button class="pri" id="wSave">儲存這週課表</button></div>
 </section>
 
 <style>
 .io textarea{font-size:13px;font-family:ui-monospace,monospace}
 .io p{font-size:14px;color:var(--mute);margin:6px 0 10px}
 </style>
+<style>
+.fig{position:relative;max-width:420px;margin:6px auto 0;aspect-ratio:300/340}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg .seg{fill:var(--line);transition:fill .2s}
+.fig svg .seg.n{fill:light-dark(#cfe0ea,#2a4656)}.fig svg .seg.lo{fill:light-dark(#d8d8d8,#3a3a3a)}.fig svg .seg.hi{fill:light-dark(#ffcfc4,#5a2a20)}
+.lbl{position:absolute;width:31%;text-align:center;line-height:1.25;font-size:12px}
+.lbl b{display:block;font-size:17px;font-weight:700}
+.lbl .p{display:block;border-top:1px dashed var(--mute);border-bottom:1px dashed var(--mute);margin:2px 0;padding:1px 0;font-size:14px;font-weight:600}
+.lbl .ev{font-size:12px}.lbl .ev.lo{color:var(--mute)}.lbl .ev.hi{color:var(--acc)}
+.lbl .dl{display:block;font-size:11px;color:var(--mute)}
+.side{position:absolute;top:47%;font-weight:700;color:var(--mute)}
+.ibSum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.ibSum>div{border:1px solid var(--line);border-radius:14px;padding:10px}.ibSum span{font-size:13px;color:var(--mute)}
+.ibSum small{color:var(--mute);margin-left:6px}
+.btns{display:grid;gap:10px;margin-top:12px}
+</style>
+<section id="v-status" class="hidden">
+ <div class="card">
+  <div class="mnav"><h2 style="font-size:22px" id="figTitle">部位別肌肉分析</h2><select id="ibPick" style="width:auto;min-width:0" aria-label="選擇量測日期"></select></div>
+  <div class="seg" id="figSeg" style="margin-top:10px"><button data-m="m" class="on">肌肉</button><button data-m="f">脂肪</button></div>
+  <div class="fig" id="fig">
+   <svg viewBox="0 0 300 340" aria-hidden="true">
+    <circle cx="150" cy="38" r="24" class="seg" id="sg-hd" style="fill:var(--line)"/>
+    <rect class="seg" id="sg-tr" x="112" y="68" width="76" height="124" rx="22"/>
+    <rect class="seg" id="sg-la" x="84" y="72" width="26" height="112" rx="13" transform="rotate(16 110 76)"/>
+    <rect class="seg" id="sg-ra" x="190" y="72" width="26" height="112" rx="13" transform="rotate(-16 190 76)"/>
+    <rect class="seg" id="sg-ll" x="116" y="188" width="32" height="140" rx="16"/>
+    <rect class="seg" id="sg-rl" x="152" y="188" width="32" height="140" rx="16"/>
+   </svg>
+   <span class="side" style="left:0">左</span><span class="side" style="right:0">右</span>
+   <div class="lbl" id="lb-la" style="left:4%;top:7%"></div>
+   <div class="lbl" id="lb-ra" style="right:4%;top:7%"></div>
+   <div class="lbl" id="lb-tr" style="left:34.5%;top:30%"></div>
+   <div class="lbl" id="lb-ll" style="left:4%;top:62%"></div>
+   <div class="lbl" id="lb-rl" style="right:4%;top:62%"></div>
+  </div>
+  <p id="ibEmpty" style="text-align:center;color:var(--mute);font-size:14px;margin:4px 0 0">還沒有 InBody 紀錄，上傳第一張結果紙吧</p>
+  <div class="ibSum" id="ibSum"></div>
+  <div class="btns">
+   <button class="pri" id="ibUpload">上傳 InBody 結果紙照片</button>
+   <div class="row"><button id="ibManual">手動輸入</button><button id="ibDel">刪除這筆</button></div>
+   <button id="ibReTpl">重新設定讀取位置</button>
+  </div>
+  <input type="file" id="ibFile" accept="image/*" class="hidden">
+ </div>
+ <div class="card hidden" id="trendCard">
+  <h2 style="font-size:22px">每月變化</h2>
+  <div class="chips" id="trendChips"></div>
+  <svg id="ibChart" style="width:100%;height:200px;display:block" role="img" aria-label="InBody 每月變化圖"></svg>
+ </div>
+</section>
+
 <section id="v-more" class="hidden">
  <div class="card io">
   <h2 style="font-size:24px">備份資料</h2>
@@ -195,7 +250,7 @@ header .sub{display:flex;justify-content:space-between;align-items:center;font-s
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{border:0;border-radius:0;background:none;min-height:62px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--acc);font-weight:700}
@@ -204,9 +259,108 @@ nav button.on{color:var(--acc);font-weight:700}
  <button data-v="log" class="on"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>記錄</button>
  <button data-v="trend"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>趨勢</button>
  <button data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>月計畫</button>
+ <button data-v="status"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M8 10l4-1 4 1M10 21l2-6 2 6"/></svg>狀態</button>
  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>更多</button>
 </nav>
 <div class="toast" id="toast"></div>
+
+<style>
+#ib{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#ib .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+#ib .top h2{font-size:20px}
+#ib .help{padding:10px 16px 0;font-size:14px;color:var(--mute);margin:0}
+#ib .help b{color:var(--ink)}
+#ib .stage{flex:1;overflow:auto;padding:10px 16px;-webkit-overflow-scrolling:touch}
+#ib canvas{display:block;width:100%;touch-action:none;border-radius:8px;background:#000}
+#ib .stage.pan canvas{touch-action:auto}
+#ib .foot{display:flex;gap:10px;padding:10px 16px;border-top:1px solid var(--line)}
+#ib .foot .pri{flex:1}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0}
+.fchips button{flex:none;min-height:36px;border-radius:99px;font-size:13px;padding:0 12px}
+.fchips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.fchips button.set:not(.on){border-color:var(--sup);color:var(--sup)}
+.tools{display:flex;gap:6px;padding:8px 16px 0;flex-wrap:wrap}.tools button{min-height:36px;font-size:13px}.tools button.on{background:var(--ink);color:var(--bg)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+.res .it label{margin-bottom:2px}
+.res .it img{display:block;max-width:100%;height:26px;object-fit:contain;object-position:left;margin-bottom:4px;background:#fff;border-radius:4px}
+.res h3{grid-column:1/-1;margin:8px 0 0;font-size:15px}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+</style>
+<style>
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.sheet .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.sheet .top h2{font-size:20px}
+.sheet .body{flex:1;overflow:auto;padding:4px 16px 16px;-webkit-overflow-scrolling:touch}
+.plan{border-radius:18px;padding:14px 16px;margin:12px 0;color:#fff}
+.plan small{display:block;font-size:12px;opacity:.85}.plan b{display:block;font-size:22px;line-height:1.25;margin-top:2px}
+.ring{position:relative;width:min(72vw,300px);aspect-ratio:1;margin:8px auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .t b{font-size:clamp(48px,16vw,72px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.ring .t span{font-size:14px;color:var(--mute);margin-top:6px}
+.ctl{display:flex;gap:10px;margin-top:8px}.ctl button{flex:1;min-height:56px;font-size:18px;font-weight:700;border-radius:16px}
+.rd{border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--card)}
+.rd .n{font-size:13px;color:var(--mute)}.rd .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}.rd .m{font-size:14px;font-weight:700}
+.rd.ok{border-color:#2e9e5b;background:light-dark(#eaf7ef,#14301f)}.rd.ok .m{color:#2e9e5b}
+.rd.bad{border-color:#e0453a;background:light-dark(#fdecea,#3a1714)}.rd.bad .m{color:#e0453a}
+.rd.up{border-color:var(--sup)}.rd.up .m{color:var(--sup)}
+.mch button.on{background:var(--sup);color:#fff;border-color:var(--sup)}
+.rd button{grid-row:1/4;grid-column:2;min-height:36px;border:0;background:none;color:var(--mute);font-size:13px;padding:0 4px}
+#cdMach button.on{background:var(--sup);color:#fff;border-color:var(--sup)}
+.flash{animation:fl 1s ease-in-out 3;border-radius:50%}@keyframes fl{50%{background:var(--soft)}}
+#restBar{border-top:1px solid var(--line);padding:10px 16px;background:var(--card)}
+#restBtn{width:100%;min-height:64px;border-radius:18px;font-size:19px;font-weight:700;border:0;background:var(--ink);color:var(--bg);position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+#restBtn i{position:absolute;left:0;top:0;bottom:0;background:rgba(127,127,127,.35);transition:width .25s linear}
+#restBtn span{position:relative}
+#restBtn.run{background:var(--sup);color:#fff}
+#restBtn.over{background:var(--acc);color:#fff}
+#restCancel{width:100%;min-height:36px;border:0;background:none;color:var(--mute);font-size:14px;margin-top:4px}
+</style>
+<div id="cdS" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="cdT">
+ <div class="top"><button id="cdClose">關閉</button><h2 id="cdT">有氧</h2><span style="width:60px;text-align:end;font-size:13px;color:var(--mute)" id="cdDate"></span></div>
+ <div class="body">
+  <div class="plan" style="background:light-dark(#1b4e6b,#235f80)"><small id="cdSrc">今天的課表</small><b id="cdPlanTxt"></b></div>
+  <div id="cdEdit">
+   <div><label>這一輪的器材（可複選）</label><div class="chips mch" id="cdTypeChips" style="margin-top:4px"></div></div>
+   <div style="max-width:160px"><label for="cdMin">倒數分鐘</label><input id="cdMin" type="number" inputmode="numeric" min="1"></div>
+  </div>
+  <div class="ring" id="cdRing">
+   <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="cdArc" cx="60" cy="60" r="52" fill="none" stroke="var(--sup)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+   <div class="t"><b id="cdClock">30:00</b><span id="cdState">準備開始</span></div>
+  </div>
+  <div id="cdSpdBox" class="hidden" style="max-width:320px;margin:4px auto 12px"><div class="row">
+   <div style="text-align:center"><label for="cdSpd">速度 km/h</label><input id="cdSpd" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例 6.5" style="text-align:center;font-size:20px;font-weight:700"></div>
+   <div style="text-align:center"><label for="cdInc">坡度</label><input id="cdInc" type="number" inputmode="decimal" step="0.5" min="0" placeholder="例 8" style="text-align:center;font-size:20px;font-weight:700"></div>
+  </div></div>
+  <div id="cdPick" class="hidden"><label style="margin-top:6px">這一輪用哪種器材？</label><div class="chips" id="cdMach"></div></div>
+  <div class="ctl" id="cdCtl"></div>
+  <h3 id="cdListH" class="hidden" style="font-size:16px;margin:18px 0 0">今天的有氧</h3>
+  <div id="cdList"></div>
+ </div>
+</div>
+<div id="lfS" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="lfT">
+ <div class="top"><button id="lfClose">完成</button><h2 id="lfT">重訓</h2><span style="width:60px;text-align:end;font-size:13px;color:var(--mute)" id="lfDate"></span></div>
+ <div class="body">
+  <div class="plan" style="background:light-dark(#e4e4e1,#2b2d31);color:var(--ink);border:3px solid light-dark(#1b4e6b,#235f80)"><small id="lfSrc">今天的課表</small><b id="lfPlanTxt"></b></div>
+  <div class="card" style="margin-top:0">
+   <div class="exh ex" style="margin:0 0 4px"><span>動作</span><span style="text-align:center">組</span><span style="text-align:center">次</span><span style="text-align:center">kg</span><span></span></div>
+   <div id="exList"></div>
+   <div class="chips" id="presetChips"></div>
+   <button id="addEx" style="width:100%">＋ 新增動作</button>
+   <p style="font-size:13px;color:var(--mute);margin:10px 0 0">輸入的內容會自動儲存。</p>
+  </div>
+ </div>
+ <div id="restBar"><button id="restBtn"><i id="restFill" style="width:0"></i><span id="restTxt">組間休息 120 秒</span></button><button id="restCancel" class="hidden">取消休息</button></div>
+</div>
+
+<div id="ib" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ibTitle">
+ <div class="top"><button id="ibClose">取消</button><h2 id="ibTitle"></h2><span style="width:60px"></span></div>
+ <p class="help" id="ibHelp"></p>
+ <div class="fchips hidden" id="ibFields"></div>
+ <div class="tools hidden" id="ibTools"></div>
+ <div class="stage" id="ibStage"></div>
+ <div class="foot" id="ibFoot"></div>
+</div>
 
 <script>
 {
@@ -217,8 +371,7 @@ const today=()=>ds(new Date());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const WD=['日','一','二','三','四','五','六'];
-const FOCUS=['胸','背','腿','肩','手臂','核心','全身','有氧','休息'];
-const PRESET={胸:['槓鈴臥推','啞鈴上斜推','蝴蝶機夾胸','雙槓撐體'],背:['引體向上','滑輪下拉','槓鈴划船','坐姿划船','硬舉'],腿:['深蹲','腿推機','羅馬尼亞硬舉','腿伸屈','腿後勾','提踵'],肩:['肩推','側平舉','反向飛鳥','臉拉'],手臂:['槓鈴彎舉','錘式彎舉','三頭下壓','過頭三頭伸展'],核心:['棒式','懸垂舉腿','健腹輪','俄羅斯轉體'],全身:['深蹲','臥推','硬舉','肩推','引體向上'],有氧:[],休息:[]};
+const PRESET={胸:['槓鈴臥推','啞鈴上斜推','蝴蝶機夾胸','繩索夾胸'],背:['引體向上','滑輪下拉','槓鈴划船','坐姿划船','硬舉'],腿:['深蹲','腿推機','羅馬尼亞硬舉','腿伸屈','腿後勾','提踵'],臀:['臀推','保加利亞分腿蹲','髖外展機','臀橋'],肩:['肩推','側平舉','反向飛鳥','臉拉'],三頭肌:['三頭下壓','過頭三頭伸展','窄握臥推','雙槓撐體'],二頭肌:['槓鈴彎舉','啞鈴彎舉','錘式彎舉','牧師椅彎舉'],手臂:['槓鈴彎舉','錘式彎舉','三頭下壓','過頭三頭伸展'],核心:['棒式','懸垂舉腿','健腹輪','俄羅斯轉體'],全身:['深蹲','臥推','硬舉','肩推','引體向上']};
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1800)};
 
 /* ---------- storage: on this phone (localStorage) ---------- */
@@ -244,44 +397,205 @@ function backupHint(){
  $('sync').textContent=n&&(!last||days>=14)?'該備份了':'資料存在手機';
 }
 
-/* ---------- log form ---------- */
-let cur={focus:[],ex:[],energy:0};
-function exRow(e,i){return `<div class="ex" data-i="${i}"><input aria-label="動作" value="${esc(e.n)}" data-k="n" placeholder="動作名稱"><input aria-label="組數" value="${esc(e.s)}" data-k="s" inputmode="numeric"><input aria-label="次數" value="${esc(e.r)}" data-k="r" inputmode="numeric"><input aria-label="重量" value="${esc(e.w)}" data-k="w" inputmode="decimal"><button aria-label="移除" data-del="${i}">×</button></div>`}
-function drawForm(){
- $('focusChips').innerHTML=FOCUS.map(f=>`<button data-f="${f}" class="${cur.focus.includes(f)?'on':''}">${f}</button>`).join('');
- $('exList').innerHTML=cur.ex.map(exRow).join('');
- const ps=[...new Set(cur.focus.flatMap(f=>PRESET[f]||[]))].filter(n=>!cur.ex.some(e=>e.n===n));
- $('presetChips').innerHTML=ps.map(n=>`<button data-p="${esc(n)}">＋ ${esc(n)}</button>`).join('');
- $('energy').innerHTML=[1,2,3,4,5].map(n=>`<button data-e="${n}" class="${cur.energy===n?'on':''}">${['','很累','偏累','普通','不錯','超好'][n]}</button>`).join('');
+/* ---------- weekly schedule ---------- */
+const DAYN=['','星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+const MACH=['慢跑','走路','飛輪機','踏步機','樓梯機'];
+const normCardio=t=>{t=String(t||'');return[[/慢跑/,'慢跑'],[/走路|快走|步行/,'走路'],[/飛輪/,'飛輪機'],[/踏步/,'踏步機'],[/樓梯|爬梯/,'樓梯機']].map(([r,m])=>[t.search(r),m]).filter(([p])=>p>=0).sort((a,b)=>a[0]-b[0]).map(([,m])=>m)}; // old free text -> machine buttons
+const DEFAULT_WEEK={1:{c:'走路',m:'30',p:'胸、肩、三頭肌'},2:{c:'慢跑＋走路',m:'25',p:'背、二頭肌'},3:{c:'飛輪機',m:'25',p:'腿、臀、核心'},4:{c:'走路',m:'40',p:'胸、肩、三頭肌'},5:{c:'踏步機＋走路',m:'15+15',p:'背、二頭肌'},6:{c:'飛輪機',m:'25',p:'腿、臀、核心'},7:{c:'走路',m:'0~30',p:'休息'}};
+let weeks=LS.get('weeks',{});
+const mondayOf=d=>{const t=parse(d);t.setDate(t.getDate()-((t.getDay()+6)%7));return ds(t)};
+const addDays=(d,n)=>{const t=parse(d);t.setDate(t.getDate()+n);return ds(t)};
+const wdOf=d=>parse(d).getDay()||7;
+function weekFor(mon){ // this week's schedule, or the latest earlier one ("沿用上週"), or your starting table
+ if(weeks[mon])return{days:weeks[mon].days,src:'this'};
+ const prev=Object.keys(weeks).filter(k=>k<mon).sort().pop();
+ return prev?{days:weeks[prev].days,src:'prev',from:prev}:{days:DEFAULT_WEEK,src:'default'};
 }
-function lastFor(name){const ks=Object.keys(logs).sort().reverse();for(const k of ks){if(k>=$('fDate').value)continue;const e=(logs[k].ex||[]).find(x=>x.n===name);if(e)return e}return null}
+const planFor=d=>{const w=weekFor(mondayOf(d)),x=w.days[wdOf(d)]||{c:'',m:'',p:''},n=normCardio(x.c);return{...x,c:n.length?n.join('＋'):(/休息/.test(x.c||'')?'':x.c||''),src:w.src}};
+const parseMins=t=>{t=String(t||'').replace(/[～〜]/g,'~');if(t.includes('~'))return Math.max(0,...t.split('~').map(Number).filter(n=>!isNaN(n)));return t.split(/[+＋]/).reduce((a,b)=>a+(parseFloat(b)||0),0)};
+const isRest=p=>!p||/休息/.test(p)&&!/[胸背腿肩臀核心手臂肌全身]/.test(p.replace(/休息/g,''));
+const partsOf=p=>String(p||'').split(/[、,，\/\s＋+]+/).filter(x=>x&&x!=='休息');
+const shortParts=p=>isRest(p)?'休息':partsOf(p).map(x=>x[0]).join('').slice(0,3);
+const mmss=sec=>{sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+pad(sec%60)};
+function saveWeeks(){if(!LS.set('weeks',weeks))toast('儲存失敗，請先備份資料')}
+
+/* ---------- 記錄 page ---------- */
+let cur={ex:[],energy:0};
+const curDate=()=>$('fDate').value||today();
+function patchLog(d,obj){const L=logs[d]||{date:d};logs[d]={...L,...obj,date:d,t:Date.now()};cache();LS.set('lastEdit',Date.now());backupHint()}
+function drawEnergy(){$('energy').innerHTML=[1,2,3,4,5].map(n=>`<button data-e="${n}" class="${cur.energy===n?'on':''}">${['','很累','偏累','普通','不錯','超好'][n]}</button>`).join('')}
+function drawGo(){
+ const d=curDate(),p=planFor(d),L=logs[d];
+ const cm=parseMins(p.m);
+ $('gcPlan').textContent=p.c&&!/^休息$/.test(p.c)?p.c:'今天沒排有氧';
+ const run=LS.get('cardioRun',null);
+ const rs=roundsOf(d);
+ $('gcSub').textContent=run&&run.date===d?'進行中…':rs.length>1?`${rs.length} 輪 · 合計 ${mmss(rs.reduce((a,r)=>a+r.sec,0))}`:rs.length?`已做 ${mmss(rs[0].sec)}${rs[0].plan?' / '+mmss(rs[0].plan):''}`:cm?`計畫 ${p.m} 分鐘`:'點進去可以自己設定';
+ $('gcDone').classList.toggle('hidden',!(L?.cardioSec>0));
+ $('glPlan').textContent=isRest(p.p)?'今天是休息日':p.p;
+ const n=(L?.ex||[]).length;
+ $('glSub').textContent=n?`已記錄 ${n} 個動作`:isRest(p.p)?'想練還是可以點進去':'點進去開始記錄';
+ $('glDone').classList.toggle('hidden',!n);
+}
 function loadDay(d){
  const L=logs[d];
- $('fW').value=L?.weight??'';$('fF').value=L?.fat??'';$('fCardio').value=L?.cardio??'';$('fMins').value=L?.mins??'';$('fNote').value=L?.note??'';
- if(!L){const p=plans[d.slice(0,7)];const wd=parse(d).getDay()||7;const f=p?.week?.[wd]?.focus;cur={focus:f?[f]:[],ex:[],energy:0}}
- else cur={focus:[...(L.focus||[])],ex:(L.ex||[]).map(e=>({...e})),energy:L.energy||0};
+ $('fW').value=L?.weight??'';$('fNote').value=L?.note??'';
+ cur={ex:(L?.ex||[]).map(e=>({...e})),energy:L?.energy||0};
  $('delDay').classList.toggle('hidden',!L);
  $('ttl').textContent=d===today()?'今日訓練':parse(d).getMonth()+1+'/'+parse(d).getDate()+' 訓練';
- drawForm();
+ drawEnergy();drawGo();
 }
 $('fDate').addEventListener('change',e=>loadDay(e.target.value));
-$('focusChips').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;cur.focus=cur.focus.includes(f)?cur.focus.filter(x=>x!==f):[...cur.focus,f];drawForm()});
-$('presetChips').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.p;if(!n)return;const l=lastFor(n);cur.ex.push({n,s:l?.s??'3',r:l?.r??'10',w:l?.w??''});drawForm()});
-$('addEx').addEventListener('click',()=>{cur.ex.push({n:'',s:'3',r:'10',w:''});drawForm();$('exList').lastElementChild?.querySelector('input')?.focus()});
-$('exList').addEventListener('input',e=>{const r=e.target.closest('.ex');if(r&&e.target.dataset.k)cur.ex[r.dataset.i][e.target.dataset.k]=e.target.value});
-$('exList').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!=null){cur.ex.splice(+i,1);drawForm()}});
-$('energy').addEventListener('click',e=>{const n=+e.target.dataset.e;if(n){cur.energy=cur.energy===n?0:n;drawForm()}});
-$('saveDay').addEventListener('click',async()=>{
- const d=$('fDate').value;if(!d)return;
- const num=v=>v===''?null:Number(v);
- const o={date:d,weight:num($('fW').value),fat:num($('fF').value),focus:cur.focus,ex:cur.ex.filter(e=>e.n.trim()),cardio:$('fCardio').value,mins:num($('fMins').value),energy:cur.energy,note:$('fNote').value.trim(),t:Date.now()};
- await put('logs',d,o);$('delDay').classList.remove('hidden');renderAll();toast('已儲存 '+d);
+$('energy').addEventListener('click',e=>{const n=+e.target.dataset.e;if(n){cur.energy=cur.energy===n?0:n;drawEnergy()}});
+$('saveDay').addEventListener('click',()=>{
+ const d=curDate(),num=v=>v===''?null:Number(v);
+ patchLog(d,{weight:num($('fW').value),energy:cur.energy,note:$('fNote').value.trim()});
+ $('delDay').classList.remove('hidden');renderAll();toast('已儲存 '+d);
 });
 let delArm=0;
 $('delDay').addEventListener('click',async()=>{
- if(Date.now()-delArm>3000){delArm=Date.now();$('delDay').textContent='再按一次確認';setTimeout(()=>$('delDay').textContent='刪除',3000);return}
- await put('logs',$('fDate').value,null);$('delDay').textContent='刪除';loadDay($('fDate').value);renderAll();toast('已刪除');
+ if(Date.now()-delArm>3000){delArm=Date.now();$('delDay').textContent='再按一次確認';setTimeout(()=>$('delDay').textContent='刪除這天',3000);return}
+ await put('logs',curDate(),null);$('delDay').textContent='刪除這天';loadDay(curDate());renderAll();toast('已刪除');
 });
+
+/* ---------- shared: sound, screen stays on ---------- */
+let actx=null,wake=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume?.()}catch{}}
+function beep(n=3){try{if(!actx)return;const t0=actx.currentTime;for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const t=t0+i*.35;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.start(t);o.stop(t+.3)}}catch{}}
+async function keepAwake(on){try{if(on&&!wake&&navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}if(!on&&wake){await wake.release();wake=null}}catch{}}
+const sheet={open(id){$(id).classList.remove('hidden');document.body.style.overflow='hidden'},close(id){$(id).classList.add('hidden');if([...document.querySelectorAll('.sheet,#ib')].every(e=>e.classList.contains('hidden')))document.body.style.overflow=''}};
+
+/* ---------- 有氧: round 1 counts down from today's plan, extra rounds count up ---------- */
+// running state is saved, so it survives locking the phone or the app being closed
+let run=LS.get('cardioRun',null),cdArm=0,cdPicking=false,cdMachine='',cdLastKey='',cdSel=[];
+const ARC=326.7;
+const elapsed=()=>run?run.acc+(run.on?Date.now()-run.at:0):0;
+const onTread=t=>/慢跑|走路/.test(t||''); // speed & incline for treadmill running/walking
+const drawTypeChips=()=>{$('cdTypeChips').innerHTML=MACH.map(m=>`<button data-tm="${m}" class="${cdSel.includes(m)?'on':''}">${m}</button>`).join('')};
+function roundsOf(d){const L=logs[d];if(!L)return[];if(L.cardioRounds)return L.cardioRounds;
+ return L.cardioSec!=null?[{type:L.cardio||'有氧',sec:L.cardioSec,plan:L.cardioPlanSec||0,mode:'down',full:!!L.cardioFull}]:[]} // older records
+function saveRounds(d,rs){const tot=rs.reduce((a,r)=>a+r.sec,0),r1=rs.find(r=>r.mode==='down');
+ patchLog(d,{cardioRounds:rs,cardio:[...new Set(rs.map(r=>r.type))].join('、'),cardioSec:rs.length?tot:null,cardioPlanSec:r1?.plan||null,cardioFull:r1?!!r1.full:null,mins:rs.length?Math.round(tot/60):null})}
+function openCardio(){
+ const d=curDate(),p=planFor(d),L=logs[d];
+ $('cdDate').textContent=+d.slice(5,7)+'/'+ +d.slice(8);
+ $('cdSrc').textContent=p.src==='this'?'這週課表':p.src==='prev'?'沿用上週課表':'你的課表';
+ $('cdPlanTxt').textContent=(p.c||'沒有安排')+(p.m?` · ${p.m} 分鐘`:'');
+ if(!run||run.date!==d){cdSel=normCardio(p.c);$('cdMin').value=parseMins(p.m)||30}drawTypeChips();
+ cdPicking=false;cdMachine='';cdArm=0;cdLastKey='';$('cdSpd').value=run&&run.date===d&&run.speed?run.speed:'';$('cdInc').value=run&&run.date===d&&run.incline!=null?run.incline:'';
+ sheet.open('cdS');drawCardio();
+}
+function drawCardio(){
+ const d=curDate(),mine=run&&run.date===d,rs=roundsOf(d),first=!rs.some(r=>r.mode==='down');
+ const up=mine?run.mode==='up':(!first||cdPicking);
+ // clock + ring (every tick)
+ const planSec=mine?run.plan/1000:(first&&!cdPicking?(+$('cdMin').value||0)*60:0),el=mine?elapsed()/1000:0;
+ if(up){$('cdClock').textContent=mmss(Math.floor(el));$('cdArc').style.stroke='#2e9e5b';$('cdArc').style.strokeDashoffset=ARC*(1-((el%3600)/3600))}
+ else{$('cdClock').textContent=mmss(Math.max(0,Math.ceil(planSec-el-.05)));$('cdArc').style.stroke='var(--sup)';$('cdArc').style.strokeDashoffset=planSec?ARC*Math.min(1,el/planSec):0}
+ $('cdState').textContent=mine?(run.on?(up?`第 ${rs.length+1} 輪 · ${run.type} · 已進行`:'剩下時間'):'已暫停'):cdPicking?'選好器材就能開始':first?'準備開始':'今天的課表做完了';
+ const curType=mine?run.type:cdPicking?cdMachine:(first?cdSel.join('＋'):'');
+ $('cdSpdBox').classList.toggle('hidden',!(onTread(curType)&&(mine||cdPicking||first)));
+ // controls + list only when something changed (so taps aren't lost)
+ const key=[d,mine?run.mode+run.on:'idle',cdArm>Date.now(),cdPicking,cdMachine,rs.length,JSON.stringify(rs)].join('|');
+ if(key===cdLastKey)return;cdLastKey=key;
+ $('cdEdit').classList.toggle('hidden',!!mine||!first||cdPicking);
+ $('cdPick').classList.toggle('hidden',!(cdPicking&&!mine));
+ $('cdMach').innerHTML=MACH.map(m=>`<button data-m="${m}" class="${m===cdMachine?'on':''}">${m}</button>`).join('');
+ const armed=cdArm>Date.now();
+ const stop=`<button class="pri" id="cdStop" style="background:${armed?'#e0453a':'var(--ink)'};border-color:${armed?'#e0453a':'var(--ink)'}">${armed?'確定結束？':'結束'}</button>`;
+ $('cdCtl').innerHTML=mine?(run.on?`<button id="cdPause">暫停</button>${stop}`:`<button class="pri" id="cdRes2">繼續</button>${stop}`)
+  :cdPicking?`<button id="cdPickX">取消</button><button class="pri" id="cdGoUp" ${cdMachine?'':'disabled style="opacity:.45"'}>開始正數計時</button>`
+  :first?`<button class="pri" id="cdGo">開始計時</button>`
+  :`<button class="pri" id="cdNew" style="background:#2e9e5b;border-color:#2e9e5b">＋ 開新的一輪</button>`;
+ $('cdListH').classList.toggle('hidden',!rs.length);
+ $('cdList').innerHTML=rs.map((r,i)=>{
+  let cls,msg;
+  if(r.mode==='down'){const left=r.plan-r.sec;if(r.full||left<=0){cls='ok';msg='✓ 已完成'}else{cls='bad';msg=`還差 ${mmss(left)}`}}
+  else{cls='up';msg='加練'}
+  return `<div class="rd ${cls}"><span class="n">第 ${i+1} 輪 · ${esc(r.type)}${r.mode==='down'&&r.plan?` · 計畫 ${mmss(r.plan)}`:''}</span><span class="v">${mmss(r.sec)}${r.speed||r.incline!=null?`<small style="font-size:15px;font-weight:600;margin-left:10px">${[r.speed?fmt(r.speed,1)+' km/h':'',r.incline!=null?'坡度 '+(+r.incline):''].filter(Boolean).join(' · ')}</small>`:''}</span><span class="m">${msg}</span><button data-del="${i}" aria-label="刪除第 ${i+1} 輪">刪除</button></div>`}).join('')
+  +(rs.length>1?`<p style="text-align:end;font-size:14px;margin:8px 2px 0">今天有氧合計 <b style="font-size:18px">${mmss(rs.reduce((a,r)=>a+r.sec,0))}</b></p>`:'');
+}
+function finishCardio(full){
+ if(!run)return;
+ const sec=run.mode==='down'&&full?Math.round(run.plan/1000):Math.round(elapsed()/1000);
+ const sp=parseFloat($('cdSpd').value),speed=onTread(run.type)&&sp>0?sp:null,ic=parseFloat($('cdInc').value),incline=onTread(run.type)&&ic>=0&&$('cdInc').value!==''?ic:null;
+ const rs=[...roundsOf(run.date),{type:run.type,sec,plan:run.mode==='down'?Math.round(run.plan/1000):0,mode:run.mode,full:run.mode==='down'?!!full:true,...(speed?{speed}:{}),...(incline!=null?{incline}:{})}];
+ const d=run.date;saveRounds(d,rs);
+ run=null;LS.set('cardioRun',null);keepAwake(false);cdArm=0;cdLastKey='';$('cdSpd').value='';$('cdInc').value='';
+ if(full){beep(4);$('cdRing').classList.add('flash');setTimeout(()=>$('cdRing').classList.remove('flash'),3200)}
+ renderAll();drawGo();if(!$('cdS').classList.contains('hidden'))drawCardio();toast(full?'有氧完成！已記錄':'已記錄這一輪');
+}
+function startRun(mode,type,planMs){unlockAudio();const sp=parseFloat($('cdSpd').value),ic=$('cdInc').value;run={date:curDate(),type,plan:planMs,mode,acc:0,at:Date.now(),on:true,speed:onTread(type)&&sp>0?sp:null,incline:onTread(type)&&ic!==''?parseFloat(ic):null};LS.set('cardioRun',run);keepAwake(true);cdPicking=false;cdLastKey='';drawCardio();drawGo()}
+$('cdS').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const id=t.id;
+ if(id==='cdGo'){const m=+$('cdMin').value;if(!(m>0)){toast('請先填倒數分鐘');return}startRun('down',cdSel.join('＋')||'有氧',m*60000)}
+ if(t.dataset.tm){const m=t.dataset.tm;cdSel=cdSel.includes(m)?cdSel.filter(x=>x!==m):MACH.filter(x=>x===m||cdSel.includes(x));drawTypeChips();cdLastKey='';drawCardio()}
+ if(id==='cdNew'){cdPicking=true;cdMachine='';cdLastKey='';drawCardio()}
+ if(t.dataset.m){cdMachine=t.dataset.m;cdLastKey='';drawCardio()}
+ if(id==='cdPickX'){cdPicking=false;cdLastKey='';drawCardio()}
+ if(id==='cdGoUp'&&cdMachine)startRun('up',cdMachine,0);
+ if(id==='cdPause'&&run){run.acc=elapsed();run.on=false;LS.set('cardioRun',run);keepAwake(false);cdArm=0;cdLastKey='';drawCardio()}
+ if(id==='cdRes2'&&run){unlockAudio();run.at=Date.now();run.on=true;LS.set('cardioRun',run);keepAwake(true);cdArm=0;cdLastKey='';drawCardio()}
+ if(id==='cdStop'&&run){if(cdArm>Date.now())finishCardio(false);else{cdArm=Date.now()+3000;cdLastKey='';drawCardio();setTimeout(()=>{cdLastKey='';drawCardio()},3050)}}
+ if(t.dataset.del!=null){const i=+t.dataset.del;if(t.dataset.arm){const rs=roundsOf(curDate()).filter((_,k)=>k!==i);saveRounds(curDate(),rs);cdLastKey='';drawCardio();renderAll();drawGo();toast('已刪除這一輪')}else{t.dataset.arm=1;t.textContent='確定？';setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;t.textContent='刪除'}},3000)}}
+});
+$('cdMin').addEventListener('input',drawCardio);
+$('cdSpd').addEventListener('input',()=>{if(run){const v=parseFloat($('cdSpd').value);run.speed=v>0?v:null;LS.set('cardioRun',run)}});
+$('cdInc').addEventListener('input',()=>{if(run){const v=$('cdInc').value;run.incline=v===''?null:parseFloat(v);LS.set('cardioRun',run)}});
+$('cdClose').addEventListener('click',()=>{sheet.close('cdS');drawGo()});
+$('goCardio').addEventListener('click',openCardio);
+
+/* ---------- 重訓: today's parts, exercises, 120 s rest ---------- */
+const REST=120;
+let restEnd=LS.get('restEnd',0),restBeeped=false,lfDay=null;
+function exRow(e,i){return `<div class="ex" data-i="${i}"><input aria-label="動作" value="${esc(e.n)}" data-k="n" placeholder="動作名稱"><input aria-label="組數" value="${esc(e.s)}" data-k="s" inputmode="numeric"><input aria-label="次數" value="${esc(e.r)}" data-k="r" inputmode="numeric"><input aria-label="重量" value="${esc(e.w)}" data-k="w" inputmode="decimal"><button aria-label="移除" data-del="${i}">×</button></div>`}
+function lastFor(name){const ks=Object.keys(logs).sort().reverse();for(const k of ks){if(k>=curDate())continue;const e=(logs[k].ex||[]).find(x=>x.n===name);if(e)return e}return null}
+function drawLift(){
+ const p=planFor(lfDay);
+ $('exList').innerHTML=cur.ex.map(exRow).join('');
+ const keys=partsOf(p.p).flatMap(x=>Object.keys(PRESET).filter(k=>x.includes(k)||k.includes(x)));
+ const ps=[...new Set(keys.flatMap(k=>PRESET[k]))].filter(n=>!cur.ex.some(e=>e.n===n));
+ $('presetChips').innerHTML=ps.map(n=>`<button data-p="${esc(n)}">＋ ${esc(n)}</button>`).join('');
+}
+let lfSave=0;
+function saveLift(){clearTimeout(lfSave);lfSave=setTimeout(()=>{if(!lfDay)return;patchLog(lfDay,{ex:cur.ex.filter(e=>e.n.trim()).map(e=>({...e})),focus:partsOf(planFor(lfDay).p)});drawGo()},400)}
+function openLift(){
+ lfDay=curDate();const p=planFor(lfDay);
+ cur.ex=(logs[lfDay]?.ex||[]).map(e=>({...e}));
+ $('lfDate').textContent=+lfDay.slice(5,7)+'/'+ +lfDay.slice(8);
+ $('lfSrc').textContent=p.src==='this'?'這週課表':p.src==='prev'?'沿用上週課表':'你的課表';
+ $('lfPlanTxt').textContent=isRest(p.p)?'休息日（想練也可以記錄）':p.p;
+ sheet.open('lfS');drawLift();drawRest();
+}
+$('goLift').addEventListener('click',openLift);
+$('lfClose').addEventListener('click',()=>{clearTimeout(lfSave);if(lfDay)patchLog(lfDay,{ex:cur.ex.filter(e=>e.n.trim()).map(e=>({...e})),focus:partsOf(planFor(lfDay).p)});sheet.close('lfS');renderAll();drawGo()});
+$('presetChips').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.p;if(!n)return;const l=lastFor(n);cur.ex.push({n,s:l?.s??'3',r:l?.r??'10',w:l?.w??''});drawLift();saveLift()});
+$('addEx').addEventListener('click',()=>{cur.ex.push({n:'',s:'3',r:'10',w:''});drawLift();$('exList').lastElementChild?.querySelector('input')?.focus()});
+$('exList').addEventListener('input',e=>{const r=e.target.closest('.ex');if(r&&e.target.dataset.k){cur.ex[r.dataset.i][e.target.dataset.k]=e.target.value;saveLift()}});
+$('exList').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!=null){cur.ex.splice(+i,1);drawLift();saveLift()}});
+function drawRest(){
+ const b=$('restBtn'),now=Date.now();
+ if(!restEnd){b.className='';$('restTxt').textContent=`組間休息 ${REST} 秒`;$('restFill').style.width='0';$('restCancel').classList.add('hidden');return}
+ const left=(restEnd-now)/1000;$('restCancel').classList.toggle('hidden',left<=0);
+ if(left>0){b.className='run';$('restTxt').textContent=`休息中 ${mmss(Math.ceil(left))}`;$('restFill').style.width=(100*(1-left/REST))+'%'}
+ else{b.className='over';$('restFill').style.width='100%';$('restTxt').textContent=-left<1.5?'休息結束！開始下一組':`已經多休息 ${mmss(-left)}，快回去練！`;
+  if(!restBeeped){restBeeped=true;beep(3);keepAwake(false)}}
+}
+$('restBtn').addEventListener('click',()=>{
+ unlockAudio();
+ if(restEnd&&restEnd>Date.now())return; // tap while counting does nothing (use 取消)
+ if(restEnd&&restEnd<=Date.now()){restEnd=0;LS.set('restEnd',0);drawRest();return} // acknowledge the end
+ restEnd=Date.now()+REST*1000;restBeeped=false;LS.set('restEnd',restEnd);keepAwake(true);drawRest();
+});
+$('restCancel').addEventListener('click',()=>{restEnd=0;LS.set('restEnd',0);keepAwake(false);drawRest()});
+
+/* one ticker for both timers (time comes from the clock, so a locked phone doesn't lose time) */
+setInterval(()=>{
+ if(run&&run.on&&run.mode!=='up'&&elapsed()>=run.plan)finishCardio(true);
+ if(run&&!$('cdS').classList.contains('hidden'))drawCardio();
+ if(restEnd&&!$('lfS').classList.contains('hidden'))drawRest();
+},250);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(run?.on)keepAwake(true);if(restEnd>Date.now())keepAwake(true);drawGo()}});
 
 /* ---------- trend ---------- */
 let range=30;
@@ -292,7 +606,7 @@ function drawChart(){
  const pts=weights(range);
  if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">記錄兩天以上體重就會出現曲線</text>`;return}
  const xs=pts.map(p=>parse(p.date).getTime()),ys=pts.map(p=>p.weight);
- let y0=Math.min(...ys),y1=Math.max(...ys);const tgt=plans[today().slice(0,7)]?.target;
+ let y0=Math.min(...ys),y1=Math.max(...ys);const tgt=null;
  if(tgt){y0=Math.min(y0,tgt);y1=Math.max(y1,tgt)}
  if(y1-y0<1){y0-=.5;y1+=.5}const pd=(y1-y0)*.1;y0-=pd;y1+=pd;
  const x0=xs[0],x1=xs[xs.length-1]||x0+1;
@@ -321,53 +635,54 @@ function drawStats(){
  const cards=[['區間變化',ch==null?'—':(ch>0?'+':'')+fmt(ch)+' kg'],['平均體重',fmt(avg)+' kg'],['訓練天數',trained.length+' 天'],['總訓練量',Math.round(inR.reduce((s,l)=>s+vol(l),0)).toLocaleString()+' kg'],['最低體重',w.length?fmt(Math.min(...w.map(l=>l.weight)))+' kg':'—'],['有氧總時間',inR.reduce((s,l)=>s+(l.mins||0),0)+' 分']];
  $('statBox').innerHTML=cards.map(([a,b])=>`<div><span>${a}</span><div class="big num">${esc(b)}</div></div>`).join('');
 }
-function drawGoal(){
- const p=plans[today().slice(0,7)],w=weights(0);
- if(!p?.target||!w.length){$('goalBox').textContent='到「月計畫」設定本月目標體重後，這裡會顯示進度。';return}
- const m=today().slice(0,7),mw=w.filter(l=>l.date.slice(0,7)===m),start=(mw[0]||w[w.length-1]).weight,now=w[w.length-1].weight,t=p.target;
- const pct=start===t?100:Math.max(0,Math.min(100,(start-now)/(start-t)*100));
- const left=now-t;
- $('goalBox').innerHTML=`<div style="color:var(--ink)"><span class="big num">${fmt(now)}</span> → 目標 <b>${fmt(t)}</b> kg</div><div class="bar"><i style="width:${pct}%"></i></div><div style="margin-top:6px;font-size:14px">${Math.abs(left)<.05?'已達成目標 🎯':'還差 '+fmt(Math.abs(left))+' kg（本月起始 '+fmt(start)+' kg）'}</div>`;
-}
 function drawHist(){
  const all=sorted().reverse().slice(0,60);
  $('histList').innerHTML=all.length?all.map(l=>{const d=parse(l.date);const s=[(l.focus||[]).join('・'),(l.ex||[]).map(e=>e.n).join('、'),l.mins?l.cardio+' '+l.mins+'分':''].filter(Boolean).join('｜')||'只記體重';return `<li data-d="${l.date}"><div class="d">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}</small></div><div class="s">${esc(s)}</div><div class="w">${l.weight!=null?fmt(l.weight):''}</div></li>`}).join(''):'<li style="cursor:default;color:var(--mute)">還沒有紀錄</li>';
 }
 $('histList').addEventListener('click',e=>{const d=e.target.closest('li')?.dataset.d;if(d){$('fDate').value=d;loadDay(d);show('log')}});
 
-/* ---------- monthly plan ---------- */
-let pm=today().slice(0,7);
+/* ---------- monthly plan + weekly schedule ---------- */
+let pm=today().slice(0,7),wk=mondayOf(today());
 const mAdd=(m,n)=>{const d=parse(m+'-01');d.setMonth(d.getMonth()+n);return ds(d).slice(0,7)};
-function planOf(m){return plans[m]||{id:m,target:null,days:null,goal:'',week:{}}}
-function drawPlanForm(src){
- const p=src||planOf(pm);$('pTarget').value=p.target??'';$('pDays').value=p.days??'';$('pGoal').value=p.goal||'';
- $('weekPlan').innerHTML=[1,2,3,4,5,6,7].map(w=>`<div class="wk"><b>週${WD[w%7]}</b><select data-w="${w}" data-k="focus" aria-label="週${WD[w%7]}部位"><option value="">—</option>${FOCUS.map(f=>`<option ${p.week?.[w]?.focus===f?'selected':''}>${f}</option>`).join('')}</select><input data-w="${w}" data-k="note" aria-label="週${WD[w%7]}備註" placeholder="重點／動作" value="${esc(p.week?.[w]?.note)}"></div>`).join('');
+function planOf(m){return plans[m]||{id:m,target:null,days:null,goal:''}}
+function drawWeek(src){
+ const w=src?{days:src,src:'copy'}:weekFor(wk),end=addDays(wk,6),f=d=>+d.slice(5,7)+'/'+ +d.slice(8);
+ $('wRange').textContent=`${f(wk)} – ${f(end)}${wk===mondayOf(today())?'（本週）':''}`;
+ $('wNote').textContent=w.src==='this'?'這週的課表已儲存。':w.src==='prev'?`這週還沒更新，目前沿用 ${f(w.from)} 那週的課表。要改就直接改再按儲存。`:w.src==='copy'?'已帶入上週內容，記得按「儲存這週課表」。':'先放入你提供的課表，改好後按「儲存這週課表」。';
+ const td=today();
+ $('weekPlan').innerHTML=[1,2,3,4,5,6,7].map(i=>{const x=w.days[i]||{},d=addDays(wk,i-1);return `<div class="wd ${d===td?'today':''}" data-i="${i}">
+  <div class="h1"><b>${DAYN[i].slice(2)}<small> ${f(d)}</small></b><input data-k="p" list="dlParts" aria-label="${DAYN[i]}重訓部位" placeholder="重訓部位，例：胸、肩、三頭肌" value="${esc(x.p)}"></div>
+  <div class="h2"><small>有氧</small><div class="chips mch wkc" data-k="c" data-v="${esc(normCardio(x.c).join('＋'))}" role="group" aria-label="${DAYN[i]}有氧器材">${MACH.map(m=>`<button data-wm="${m}" class="${normCardio(x.c).includes(m)?'on':''}">${m}</button>`).join('')}</div><input data-k="m" aria-label="${DAYN[i]}有氧分鐘" placeholder="分鐘" value="${esc(x.m)}"></div></div>`}).join('');
 }
+function readWeek(){const days={};document.querySelectorAll('#weekPlan .wd').forEach(el=>{const o={};el.querySelectorAll('[data-k]').forEach(i=>o[i.dataset.k]=(i.dataset.k==='c'?i.dataset.v:i.value).trim());days[el.dataset.i]=o});return days}
+$('weekPlan').addEventListener('click',e=>{const b=e.target.closest('[data-wm]');if(!b)return;const box=b.parentElement,m=b.dataset.wm;let sel=(box.dataset.v||'').split('＋').filter(Boolean);sel=sel.includes(m)?sel.filter(x=>x!==m):MACH.filter(x=>x===m||sel.includes(x));box.dataset.v=sel.join('＋');box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',sel.includes(x.dataset.wm)))});
+$('wPrev').addEventListener('click',()=>{wk=addDays(wk,-7);drawWeek()});
+$('wNext').addEventListener('click',()=>{wk=addDays(wk,7);drawWeek()});
+$('wSave').addEventListener('click',()=>{weeks[wk]={days:readWeek(),t:Date.now()};saveWeeks();drawWeek();drawCal();drawGo();toast('這週課表已儲存')});
+$('wCopy').addEventListener('click',()=>{const prev=weekFor(addDays(wk,-7));drawWeek(JSON.parse(JSON.stringify(prev.days)))});
 function drawCal(){
  const [y,mo]=pm.split('-').map(Number);$('mTitle').textContent=y+' 年 '+mo+' 月';
  const first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate(),off=(first.getDay()+6)%7,p=planOf(pm),td=today();
  let h=['一','二','三','四','五','六','日'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="c e"></div>'.repeat(off);
- for(let i=1;i<=n;i++){const d=pm+'-'+pad(i),wd=new Date(y,mo-1,i).getDay()||7,L=logs[d],done=L&&((L.ex||[]).length||L.mins),f=done?(L.focus||[]).join(''):p.week?.[wd]?.focus||'';
-  h+=`<div class="c ${done?'done':''} ${!done&&f==='休息'?'rest':''} ${d===td?'today':''}" data-d="${d}"><b>${i}</b><span>${esc(f)}</span>${L?.weight!=null?`<span>${fmt(L.weight)}</span>`:''}</div>`}
+ let planned=0;
+ for(let i=1;i<=n;i++){const d=pm+'-'+pad(i),L=logs[d],done=L&&((L.ex||[]).length||L.mins),pl=planFor(d),rest=isRest(pl.p);if(!rest)planned++;
+  const f=done?((L.focus||[]).map(x=>x[0]).join('').slice(0,3)||'✓'):shortParts(pl.p);
+  h+=`<div class="c ${done?'done':''} ${!done&&rest?'rest':''} ${d===td?'today':''}" data-d="${d}"><b>${i}</b><span>${esc(f)}</span>${L?.weight!=null?`<span>${fmt(L.weight)}</span>`:''}</div>`}
  $('cal').innerHTML=h;
  const ml=sorted().filter(l=>l.date.slice(0,7)===pm),tr=ml.filter(l=>(l.ex||[]).length||l.mins),w=ml.filter(l=>l.weight!=null);
  const ch=w.length>1?w[w.length-1].weight-w[0].weight:null;
- const planned=Array.from({length:n},(_,i)=>p.week?.[new Date(y,mo-1,i+1).getDay()||7]?.focus).filter(f=>f&&f!=='休息').length;
- const goalDays=p.days||planned||0;
- const cards=[['訓練天數',tr.length+(goalDays?' / '+goalDays:'')+' 天'],['體重變化',ch==null?'—':(ch>0?'+':'')+fmt(ch)+' kg'],['平均體重',w.length?fmt(w.reduce((s,l)=>s+l.weight,0)/w.length)+' kg':'—'],['總訓練量',Math.round(ml.reduce((s,l)=>s+vol(l),0)).toLocaleString()+' kg']];
- $('mSum').innerHTML=cards.map(([a,b])=>`<div><span>${a}</span><div class="big num">${esc(b)}</div></div>`).join('')+(p.goal?`<div style="grid-column:1/-1"><span>本月目標</span><div>${esc(p.goal)}</div></div>`:'');
+ const goalDays=planned;
+ const cards=[['訓練天數',tr.length+(goalDays?' / '+goalDays:'')+' 天'],['有氧總時間',ml.reduce((s,l)=>s+(l.mins||0),0)+' 分'],['體重變化',ch==null?'—':(ch>0?'+':'')+fmt(ch)+' kg'],['總訓練量',Math.round(ml.reduce((s,l)=>s+vol(l),0)).toLocaleString()+' kg']];
+ $('mSum').innerHTML=cards.map(([a,b])=>`<div><span>${a}</span><div class="big num">${esc(b)}</div></div>`).join('');
 }
-$('mPrev').addEventListener('click',()=>{pm=mAdd(pm,-1);drawCal();drawPlanForm()});
-$('mNext').addEventListener('click',()=>{pm=mAdd(pm,1);drawCal();drawPlanForm()});
+$('mPrev').addEventListener('click',()=>{pm=mAdd(pm,-1);drawCal()});
+$('mNext').addEventListener('click',()=>{pm=mAdd(pm,1);drawCal()});
 $('cal').addEventListener('click',e=>{const d=e.target.closest('.c')?.dataset.d;if(d){$('fDate').value=d;loadDay(d);show('log')}});
-function readPlan(){const num=v=>v===''?null:Number(v);const week={};document.querySelectorAll('#weekPlan [data-w]').forEach(el=>{(week[el.dataset.w]??={})[el.dataset.k]=el.value});return{id:pm,target:num($('pTarget').value),days:num($('pDays').value),goal:$('pGoal').value.trim(),week,t:Date.now()}}
-$('savePlan').addEventListener('click',async()=>{await put('plans',pm,readPlan());renderAll();toast('月計畫已儲存')});
-$('copyPrev').addEventListener('click',()=>{const prev=plans[mAdd(pm,-1)];if(!prev){toast('上個月沒有計畫');return}drawPlanForm(prev);toast('已帶入上月內容，記得按儲存')});
 
 /* ---------- backup ---------- */
 $('bkSave').addEventListener('click',async()=>{
  const name='健身日誌備份-'+today()+'.json';
- const blob=new Blob([JSON.stringify({app:'gym-log',v:1,at:Date.now(),logs,plans})],{type:'application/json'});
+ const blob=new Blob([JSON.stringify({app:'gym-log',v:3,at:Date.now(),logs,plans,weeks,inbody,ibTpl:tpl})],{type:'application/json'});
  const done=()=>{LS.set('lastBackup',Date.now());backupHint();toast('備份完成')};
  try{
   const file=new File([blob],name,{type:'application/json'});
@@ -380,13 +695,306 @@ $('bkFile').addEventListener('change',async e=>{
  try{const o=JSON.parse(await f.text());let n=0;
   for(const[k,v]of Object.entries(o.logs||{})){logs[k]=v;n++}
   for(const[k,v]of Object.entries(o.plans||{}))plans[k]=v;
-  cache();renderAll();loadDay($('fDate').value);toast('已還原 '+n+' 天紀錄')}
+  for(const[k,v]of Object.entries(o.inbody||{}))inbody[k]=v;
+  for(const[k,v]of Object.entries(o.weeks||{}))weeks[k]=v;saveWeeks();
+  if(o.ibTpl?.boxes){tpl=o.ibTpl;LS.set('ibTpl',tpl)}
+  saveIB();cache();renderAll();loadDay($('fDate').value);toast('已還原 '+n+' 天紀錄')}
  catch{toast('檔案格式不正確')}
  e.target.value='';
 });
 
+/* ---------- InBody: data ---------- */
+const SEGS=[['ra','右臂'],['la','左臂'],['tr','軀幹'],['rl','右腿'],['ll','左腿']]; // sheet order
+// d = decimals printed on the sheet (used to clean up the reading)
+const IBF=[
+ {k:'wt',l:'體重',u:'kg',d:1,g:'主要指標'},{k:'smm',l:'骨骼肌重',u:'kg',d:1,g:'主要指標'},{k:'bfm',l:'體脂肪重',u:'kg',d:1,g:'主要指標'},
+ {k:'bmi',l:'BMI',u:'',d:1,g:'主要指標'},{k:'pbf',l:'體脂率',u:'%',d:1,g:'主要指標'},{k:'score',l:'InBody 評分',u:'分',d:0,g:'主要指標'},
+ ...SEGS.flatMap(([k,n])=>[{k:k+'_kg',l:n+'肌肉',u:'kg',d:2,g:'部位別肌肉分析'},{k:k+'_p',l:n+'肌肉',u:'%',d:1,g:'部位別肌肉分析'}]),
+ ...SEGS.flatMap(([k,n])=>[{k:'f'+k+'_kg',l:n+'脂肪',u:'kg',d:1,g:'部位別脂肪分析'},{k:'f'+k+'_p',l:n+'脂肪',u:'%',d:1,g:'部位別脂肪分析'}])];
+IBF.forEach(f=>{f.n=f.l+(f.u&&f.u!=='分'?' '+f.u:'');f.bar=!(f.k==='score'||/^f.._kg$/.test(f.k))}); // bar = number moves with the bar length
+const IBX={wt:['體重','kg'],smm:['骨骼肌重','kg'],bfm:['體脂肪重','kg'],pbf:['體脂率','%'],bmi:['BMI',''],score:['InBody 評分','分']};
+let inbody=LS.get('inbody',{}),tpl=LS.get('ibTpl',null),ibSel=null,figMode='m',trendK='wt';
+const saveIB=()=>{if(!LS.set('inbody',inbody))toast('儲存失敗，請先備份資料')};
+const evOf=(p,ov)=>ov||(p==null||isNaN(p)?'':p<90?'lo':p>110?'hi':'n');
+const EVT={lo:'標準以下',n:'正常',hi:'標準以上'};
+const arrow=d=>d>0?'▲':d<0?'▼':'＝';
+function drawStatus(){
+ const ds_=Object.keys(inbody).sort().reverse();
+ if(!ibSel||!inbody[ibSel])ibSel=ds_[0]||null;
+ $('ibPick').innerHTML=ds_.length?ds_.map(d=>`<option value="${d}" ${d===ibSel?'selected':''}>${d.replace(/-/g,'/')}</option>`).join(''):'<option>尚無紀錄</option>';
+ const r=ibSel?inbody[ibSel]:null,prev=ibSel?inbody[ds_[ds_.indexOf(ibSel)+1]]:null;
+ $('ibEmpty').classList.toggle('hidden',!!r);$('ibDel').disabled=!r;$('ibReTpl').classList.toggle('hidden',!tpl?.boxes);
+ [...$('figSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.m===figMode));
+ $('figTitle').textContent=figMode==='m'?'部位別肌肉分析':'部位別脂肪分析';
+ const pre=figMode==='m'?'':'f';
+ const dl=(k,dec)=>{if(!r||!prev||r[k]==null||prev[k]==null)return'';const d=r[k]-prev[k];return `<span class="dl">${arrow(d)} ${fmt(Math.abs(d),dec)} kg</span>`};
+ for(const[k]of SEGS){
+  const kg=r?.[pre+k+'_kg'],p=r?.[pre+k+'_p'],ev=figMode==='m'?evOf(p,r?.[k+'_ev']):'';
+  $('sg-'+k).setAttribute('class','seg '+(figMode==='m'?ev:(p!=null?'hi':'')));
+  $('lb-'+k).innerHTML=r?`<b>${kg!=null?fmt(kg,figMode==='m'?2:1)+' kg':'—'}</b><span class="p">${p!=null?fmt(p,1)+' %':'—'}</span>${figMode==='m'?`<span class="ev ${ev}">${EVT[ev]||''}</span>`:''}${dl(pre+k+'_kg',figMode==='m'?2:1)}`:'';
+ }
+ $('ibSum').innerHTML=r?Object.entries(IBX).filter(([k])=>r[k]!=null).map(([k,[n,u]])=>{const d=prev?.[k]!=null?r[k]-prev[k]:null;const dec=k==='score'?0:1;return `<div><span>${n}</span><div class="big num">${fmt(r[k],dec)}<small style="font-size:14px">${u}</small>${d!=null?`<small style="font-size:12px">${arrow(d)}${fmt(Math.abs(d),dec)}</small>`:''}</div></div>`}).join(''):'';
+ // trend
+ const have=Object.keys(IBX).filter(k=>ds_.some(d=>inbody[d][k]!=null));
+ if(!have.includes(trendK))trendK=have[0]||'wt';
+ $('trendCard').classList.toggle('hidden',!have.length);
+ $('trendChips').innerHTML=have.map(k=>`<button data-k="${k}" class="${k===trendK?'on':''}">${IBX[k][0]}</button>`).join('');
+ drawTrend();
+}
+function drawTrend(){
+ const svg=$('ibChart');if(!svg||$('trendCard').classList.contains('hidden'))return;
+ const W=svg.clientWidth||320,H=200,P={l:40,r:14,t:16,b:26};
+ const pts=Object.keys(inbody).sort().map(d=>[d,inbody[d][trendK]]).filter(p=>p[1]!=null);
+ if(pts.length<2){svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">${pts.length?'再量一次就會出現變化曲線':''}</text>`;return}
+ const ys=pts.map(p=>p[1]);let y0=Math.min(...ys),y1=Math.max(...ys);if(y1-y0<1){y0-=.5;y1+=.5}const pd=(y1-y0)*.15;y0-=pd;y1+=pd;
+ const X=i=>P.l+i/(pts.length-1)*(W-P.l-P.r),Y=v=>P.t+(y1-v)/(y1-y0)*(H-P.t-P.b),dec=trendK==='score'?0:1;
+ let g='';for(let i=0;i<=3;i++){const v=y0+(y1-y0)*i/3;g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(dec)}</text>`}
+ const step=Math.ceil(pts.length/6);
+ pts.forEach((p,i)=>{if(i%step===0||i===pts.length-1)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${+p[0].slice(5,7)}月</text>`});
+ g+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ pts.forEach((p,i)=>{g+=`<circle cx="${X(i)}" cy="${Y(p[1])}" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`});
+ const L=pts[pts.length-1];g+=`<text x="${X(pts.length-1)}" y="${Y(L[1])-10}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)">${fmt(L[1],dec)}</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+const trendRO=new ResizeObserver(drawTrend);trendRO.observe($('ibChart'));
+$('trendChips').addEventListener('click',e=>{const k=e.target.dataset.k;if(k){trendK=k;drawStatus()}});
+$('figSeg').addEventListener('click',e=>{const m=e.target.dataset.m;if(m){figMode=m;drawStatus()}});
+$('ibPick').addEventListener('change',e=>{ibSel=e.target.value;drawStatus()});
+let ibDelArm=0;
+$('ibDel').addEventListener('click',()=>{if(!ibSel)return;if(Date.now()-ibDelArm>3000){ibDelArm=Date.now();$('ibDel').textContent='再按一次確認';setTimeout(()=>$('ibDel').textContent='刪除這筆',3000);return}delete inbody[ibSel];saveIB();ibSel=null;$('ibDel').textContent='刪除這筆';drawStatus();toast('已刪除')});
+
+/* ---------- InBody: scan flow ---------- */
+const WW=1400,WH=1980; // straightened sheet size (A4 ratio)
+let src=null,pts=[],warped=null,ibMode='',curF=0,zoom=1,pan=false,forceTpl=false;
+const ib={open(t,h){$('ibTitle').textContent=t;$('ibHelp').innerHTML=h;$('ib').classList.remove('hidden');document.body.style.overflow='hidden'},close(){$('ib').classList.add('hidden');document.body.style.overflow='';$('ibFields').classList.add('hidden');$('ibTools').classList.add('hidden');$('ibStage').innerHTML='';$('ibFoot').innerHTML='';src=null;warped=null}};
+$('ibClose').addEventListener('click',()=>ib.close());
+$('ibUpload').addEventListener('click',()=>{forceTpl=false;$('ibFile').click()});
+$('ibReTpl').addEventListener('click',()=>{forceTpl=true;$('ibFile').click()});
+$('ibManual').addEventListener('click',()=>showResult({},null,ibSel&&inbody[ibSel]?ibSel:today()));
+$('ibFile').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];e.target.value='';if(!f)return;
+ try{
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)});
+  const s=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));
+  src=document.createElement('canvas');src.width=Math.round(img.naturalWidth*s);src.height=Math.round(img.naturalHeight*s);
+  src.getContext('2d').drawImage(img,0,0,src.width,src.height);URL.revokeObjectURL(img.src);
+  stepCorners();
+ }catch{toast('無法讀取這張照片')}
+});
+
+/* step 1: tap the 4 corners of the sheet */
+const CN=['左上','右上','右下','左下'];
+function stepCorners(){
+ pts=tpl?.lastPts?tpl.lastPts.map(([x,y])=>[x*src.width,y*src.height]):[];
+ ib.open('對齊結果紙',`依序點紙張的四個角：<b>左上 → 右上 → 右下 → 左下</b>。點錯可以直接拖動圓點調整。`);
+ $('ibStage').innerHTML='<canvas id="cv"></canvas>';
+ $('ibFoot').innerHTML='<button id="cReset">重來</button><button class="pri" id="cNext">下一步</button>';
+ const cv=$('cv');cv.width=src.width;cv.height=src.height;
+ const draw=()=>{const c=cv.getContext('2d'),R=src.width/90;c.drawImage(src,0,0);
+  if(pts.length){c.strokeStyle='#ff4d2e';c.lineWidth=R/2.5;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));if(pts.length===4)c.closePath();c.stroke()}
+  pts.forEach((p,i)=>{c.fillStyle='#ff4d2e';c.beginPath();c.arc(p[0],p[1],R,0,7);c.fill();c.fillStyle='#fff';c.font=`bold ${R*1.2}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(i+1,p[0],p[1])});
+  $('cNext').disabled=pts.length<4;
+  $('ibHelp').innerHTML=pts.length<4?`請點紙張的 <b>${CN[pts.length]}</b> 角（${pts.length}/4）`:'四個角都點好了。紅框要剛好貼著紙張邊緣，可以拖動圓點微調。'};
+ let drag=-1;
+ const at=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
+ cv.addEventListener('pointerdown',e=>{const p=at(e),R=src.width/25;drag=pts.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<R);if(drag<0&&pts.length<4){pts.push(p);drag=pts.length-1}cv.setPointerCapture(e.pointerId);draw()});
+ cv.addEventListener('pointermove',e=>{if(drag<0)return;pts[drag]=at(e);draw()});
+ cv.addEventListener('pointerup',()=>drag=-1);
+ $('cReset').addEventListener('click',()=>{pts=[];draw()});
+ $('cNext').addEventListener('click',()=>{warped=warp(src,pts);tpl={...(tpl||{}),lastPts:pts.map(([x,y])=>[x/src.width,y/src.height])};if(tpl.boxes)LS.set('ibTpl',tpl);(forceTpl||!tpl.boxes)?stepMask():runOCR()});
+ draw();
+}
+function solveH(from,to){ // homography mapping `from` points -> `to` points
+ const A=[];for(let i=0;i<4;i++){const[x,y]=from[i],[X,Y]=to[i];A.push([x,y,1,0,0,0,-X*x,-X*y,X]);A.push([0,0,0,x,y,1,-Y*x,-Y*y,Y])}
+ for(let c=0;c<8;c++){let m=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;[A[c],A[m]]=[A[m],A[c]];
+  for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<9;k++)A[r][k]-=f*A[c][k]}}
+ return A.map((r,i)=>r[8]/r[i]);
+}
+function warp(s,p){
+ const h=solveH([[0,0],[WW,0],[WW,WH],[0,WH]],p),out=document.createElement('canvas');out.width=WW;out.height=WH;
+ const si=s.getContext('2d').getImageData(0,0,s.width,s.height).data,o=out.getContext('2d'),od=o.createImageData(WW,WH),d=od.data,sw=s.width,sh=s.height;
+ for(let v=0,j=0;v<WH;v++)for(let u=0;u<WW;u++,j+=4){const z=h[6]*u+h[7]*v+1,x=(h[0]*u+h[1]*v+h[2])/z,y=(h[3]*u+h[4]*v+h[5])/z;
+  const xi=x|0,yi=y|0;if(xi<0||yi<0||xi>=sw-1||yi>=sh-1){d[j]=d[j+1]=d[j+2]=255;d[j+3]=255;continue}
+  const fx=x-xi,fy=y-yi,a=(yi*sw+xi)*4,b=a+4,c=a+sw*4,e=c+4;
+  for(let k=0;k<3;k++)d[j+k]=(si[a+k]*(1-fx)+si[b+k]*fx)*(1-fy)+(si[c+k]*(1-fx)+si[e+k]*fx)*fy;d[j+3]=255}
+ o.putImageData(od,0,0);return out;
+}
+
+/* step 2 (first time only): draw a box around each number */
+function stepMask(){
+ const boxes={...(tpl?.boxes||{})};curF=IBF.findIndex(f=>!boxes[f.k]);if(curF<0)curF=0;zoom=1;pan=false;
+ ib.open('設定讀取位置','');
+ $('ibFields').classList.remove('hidden');$('ibTools').classList.remove('hidden');
+ $('ibTools').innerHTML='<button data-z="1" class="on">1x</button><button data-z="2">2x</button><button data-z="3">3x</button><button id="mPan">移動畫面</button><button id="mClr">清除這格</button>';
+ $('ibStage').innerHTML='<canvas id="cv"></canvas>';
+ $('ibFoot').innerHTML='<button class="pri" id="mDone">完成，開始辨識</button>';
+ const cv=$('cv');cv.width=WW;cv.height=WH;
+ const chips=()=>{$('ibFields').innerHTML=IBF.map((f,i)=>`<button data-i="${i}" class="${i===curF?'on':''} ${boxes[f.k]?'set':''}">${boxes[f.k]?'✓ ':''}${f.n}</button>`).join('');$('ibFields').children[curF]?.scrollIntoView({inline:'center',block:'nearest'});
+  $('ibHelp').innerHTML=`${pan?'<b>移動模式</b>：可以滑動畫面。按「框選數字」回到框選。':(IBF[curF].bar?`框住 <b>${IBF[curF].n}</b> 那一整行：<b>從長條的開頭一路拉到最右邊</b>（數字會跟著長條移動，框整行才每次都抓得到）。上下只框這一行，不要碰到上下行。`:`框住 <b>${IBF[curF].n}</b> 的數字，只框數字，不要框到單位。`)+' 不需要的欄位直接跳過。'}`};
+ const draw=(tmp)=>{const c=cv.getContext('2d');c.drawImage(warped,0,0);c.lineWidth=4;c.font='bold 22px sans-serif';
+  IBF.forEach((f,i)=>{const b=boxes[f.k];if(!b)return;const[x,y,w,h]=[b[0]*WW,b[1]*WH,b[2]*WW,b[3]*WH];c.strokeStyle=i===curF?'#ff4d2e':'#1b8fd6';c.strokeRect(x,y,w,h);c.fillStyle=c.strokeStyle;c.fillText(f.n,x+4,y+h-6)});
+  if(tmp){c.strokeStyle='#ff4d2e';c.setLineDash([10,6]);c.strokeRect(...tmp);c.setLineDash([])}};
+ let st=null;
+ const at=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)*WW/b.width,(e.clientY-b.top)*WH/b.height]};
+ cv.addEventListener('pointerdown',e=>{if(pan)return;st=at(e);cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!st)return;const p=at(e);draw([Math.min(st[0],p[0]),Math.min(st[1],p[1]),Math.abs(p[0]-st[0]),Math.abs(p[1]-st[1])])});
+ cv.addEventListener('pointerup',e=>{if(!st)return;const p=at(e),x=Math.min(st[0],p[0]),y=Math.min(st[1],p[1]),w=Math.abs(p[0]-st[0]),h=Math.abs(p[1]-st[1]);st=null;
+  if(w>12&&h>8){boxes[IBF[curF].k]=[x/WW,y/WH,w/WW,h/WH];const n=IBF.findIndex((f,i)=>i>curF&&!boxes[f.k]);if(n>=0)curF=n}draw();chips()});
+ $('ibFields').onclick=e=>{const i=e.target.closest('button')?.dataset.i;if(i!=null){curF=+i;draw();chips()}};
+ $('ibTools').onclick=e=>{const z=e.target.dataset.z;if(z){zoom=+z;cv.style.width=zoom*100+'%';[...$('ibTools').querySelectorAll('[data-z]')].forEach(b=>b.classList.toggle('on',b===e.target))}
+  if(e.target.id==='mPan'){pan=!pan;$('ibStage').classList.toggle('pan',pan);e.target.textContent=pan?'框選數字':'移動畫面';e.target.classList.toggle('on',pan);chips()}
+  if(e.target.id==='mClr'){delete boxes[IBF[curF].k];draw();chips()}};
+ $('mDone').addEventListener('click',()=>{if(!Object.keys(boxes).length){toast('至少框一個數字');return}tpl={...tpl,boxes};LS.set('ibTpl',tpl);runOCR()});
+ draw();chips();
+}
+
+/* step 3: read the numbers on this phone with Tesseract (no upload anywhere) */
+let ocrWorker=null;
+const base=new URL('.',document.baseURI).href;
+const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+async function getOCR(setP){
+ if(ocrWorker)return ocrWorker;
+ setP(0.05,'載入辨識模型（第一次需要幾秒）…');
+ if(!window.Tesseract)await loadScript(base+'tesseract.min.js');
+ if(!window.OCR_ENG)await loadScript(base+'ocr-eng.js');
+ setP(0.2,'準備辨識引擎…');
+ const bin=atob(window.OCR_ENG),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ ocrWorker=await Tesseract.createWorker([{code:'eng',data:bytes}],1,{workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',cacheMethod:'none',workerBlobURL:true});
+ await ocrWorker.setParameters({tessedit_char_whitelist:'0123456789.',tessedit_pageseg_mode:'7'});
+ return ocrWorker;
+}
+function crop(b,bar){ // cut a box out, enlarge, keep only the number (drop bars, stripes, labels)
+ const pad=3,x=Math.max(0,b[0]*WW-pad),y=Math.max(0,b[1]*WH-pad),w=Math.min(WW-x,b[2]*WW+pad*2),h=Math.min(WH-y,b[3]*WH+pad*2);
+ const s=Math.max(1,Math.min(4,90/h)),cw=Math.round(w*s),ch=Math.round(h*s);
+ const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(warped,x,y,w,h,0,0,cw,ch);
+ const d=g.getImageData(0,0,cw,ch).data,N=cw*ch,gray=new Uint8Array(N),hist=new Array(256).fill(0);
+ for(let i=0;i<N;i++){gray[i]=(d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114)|0;hist[gray[i]]++}
+ let sum=0,sumB=0,wB=0,best=0,th=128;for(let i=0;i<256;i++)sum+=i*hist[i];
+ for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=N-wB;if(!wF)break;sumB+=i*hist[i];const mB=sumB/wB,mF=(sum-sumB)/wF,v=wB*wF*(mB-mF)**2;if(v>best){best=v;th=i}}
+ {let bs=0,bn=0;for(let i=0;i<N;i++)if(gray[i]>th){bs+=gray[i];bn++}if(bn)th=th+(bs/bn-th)*.3} // lean lighter: thin strokes survive
+ const ink=new Uint8Array(N);for(let i=0;i<N;i++)ink[i]=gray[i]<th?1:0;
+ const ink0=ink.slice();
+ // wipe long straight lines first: bars, chart borders and underlines are much longer than any digit stroke
+ const LH=Math.max(24,.7*ch),lr=new Uint8Array(N);
+ for(let yy=0;yy<ch;yy++){let st=-1;for(let xx=0;xx<=cw;xx++){const v=xx<cw&&ink[yy*cw+xx];if(v&&st<0)st=xx;if(!v&&st>=0){if(xx-st>LH)for(let k=st;k<xx;k++)lr[yy*cw+k]=1;st=-1}}}
+ for(let xx=0;xx<cw;xx++){let y=0;while(y<ch){if(!lr[y*cw+xx]){y++;continue}let e=y;while(e<ch&&lr[e*cw+xx])e++;
+  // a line crossing a digit: ink right above and below it -> keep those pixels so the digit stays whole
+  const up=y>0&&(ink[(y-1)*cw+xx]||(y>1&&ink[(y-2)*cw+xx])),dn=e<ch&&(ink[e*cw+xx]||(e+1<ch&&ink[(e+1)*cw+xx]));
+  if(!(up&&dn&&e-y<=Math.max(3,.09*ch)))for(let k=y;k<e;k++)ink[k*cw+xx]=0;y=e}}
+ for(let xx=0;xx<cw;xx++){let st=-1;for(let yy=0;yy<=ch;yy++){const v=yy<ch&&ink[yy*cw+xx];if(v&&st<0)st=yy;if(!v&&st>=0){if(st<=1&&yy>=ch-1)for(let k=st;k<yy;k++)ink[k*cw+xx]=0;st=-1}}}
+ // connected pieces of ink
+ const lab=new Int32Array(N).fill(-1),comps=[],q=new Int32Array(N);
+ for(let i=0;i<N;i++){if(!ink[i]||lab[i]>=0)continue;let qh=0,qt=0,x0=cw,y0=ch,x1=0,y1=0,n=0;q[qt++]=i;lab[i]=comps.length;
+  while(qh<qt){const p=q[qh++],px=p%cw,py=(p/cw)|0;n++;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=cw||ny>=ch)continue;const j=ny*cw+nx;if(ink[j]&&lab[j]<0){lab[j]=comps.length;q[qt++]=j}}}
+  comps.push({x0,y0,x1,y1,w:x1-x0+1,h:y1-y0+1,n})}
+ const hOK=c=>c.w<=1.6*c.h&&c.w>=.35*c.h&&c.n>4; // digit-like shape (not a thin tick, stripe or bar)
+ const hs=comps.filter(c=>hOK(c)&&c.h>=.3*ch).map(c=>c.h); // digit height: the tallest height shared by at least two digit-like pieces
+ let Hd=Math.max(0,...hs.filter(h=>hs.filter(g=>Math.abs(g-h)<=.15*h).length>=2));
+ if(!Hd)Hd=Math.max(0,...comps.filter(c=>c.h>.3*ch&&c.h<.95*ch).map(c=>c.h)); // digits glued together
+ const mask=new Uint8Array(N);let keep=[],xcut=0,xcutW=0,xend=cw;
+ const cutOff=c=>(c.y0<=1||c.y1>=ch-2)&&c.h<.9*Hd;
+ if(bar&&Hd){ // find where the number starts: from the right, columns as tall as a digit
+  const tallA=new Uint8Array(cw);
+  comps.forEach((c,id)=>{if(cutOff(c)||c.h<.5*Hd||c.h>1.4*Hd)return;
+   if(c.w<=1.8*c.h){for(let k=c.x0;k<=c.x1;k++)tallA[k]=1;return}
+   const top=new Int32Array(c.w).fill(ch),bot=new Int32Array(c.w).fill(-1);
+   for(let yy=c.y0;yy<=c.y1;yy++)for(let xx=c.x0;xx<=c.x1;xx++)if(lab[yy*cw+xx]===id){const k=xx-c.x0;if(yy<top[k])top[k]=yy;if(yy>bot[k])bot[k]=yy}
+   for(let k=0;k<c.w;k++)if(bot[k]-top[k]>=.7*Hd)tallA[c.x0+k]=1});
+  const tall=x=>tallA[x];
+  let x=cw-1;while(x>=0&&!tall(x))x--;
+  if(x>=0){let L=x,gap=0;for(let k=x-1;k>=0;k--){if(tall(k)){L=k;gap=0}else if(++gap>1.3*Hd)break}xcut=Math.max(0,Math.round(L-.12*Hd));xcutW=Math.max(0,Math.round(L-.3*Hd));xend=Math.min(cw-1,Math.round(x+.15*Hd))}
+ }
+ for(const c of comps){
+  if((c.w<=1.8*c.h&&c.x1<xcut)||c.x1<xcutW||c.x0>xend)continue;
+  if(c.h<.5*Hd||c.h>1.4*Hd)continue;                        // scale labels, stripes, tall ticks
+  if(cutOff(c))continue;
+  if(c.w<.35*c.h&&c.h<.85*Hd)continue;                       // a thin tick shorter than the digits (a real 1 is full height)                                     // a cut-off piece of the line above/below
+  if(c.w>1.8*c.h&&c.x1>=xcutW&&bar){const x0=Math.max(c.x0,xcutW),x1=Math.min(c.x1,xend);keep.push({...c,x0,x1,w:x1-x0+1,id:comps.indexOf(c)});continue} // bar bits stuck to the first digit get clipped
+  if(c.w<=3*c.h){keep.push({...c,id:comps.indexOf(c)});continue}
+  // wide = bar end stuck to the first digit: keep only the tall columns at its right end
+  const id=comps.indexOf(c),top=new Int32Array(c.w).fill(ch),bot=new Int32Array(c.w).fill(-1);
+  for(let yy=c.y0;yy<=c.y1;yy++)for(let xx=c.x0;xx<=c.x1;xx++)if(lab[yy*cw+xx]===id){const k=xx-c.x0;if(yy<top[k])top[k]=yy;if(yy>bot[k])bot[k]=yy}
+  let r=c.w-1;while(r>=0&&bot[r]-top[r]<.75*Hd)r--;let l=r;while(l>0&&bot[l-1]-top[l-1]>=.4*Hd)l--;
+  const rh=r>=0?Math.max(...bot.slice(l,r+1))-Math.min(...top.slice(l,r+1)):0;
+  if(r-l>=2&&r>=c.w-3&&rh>=.7*Hd&&rh<=1.35*Hd)keep.push({x0:c.x0+l,x1:c.x0+r,y0:Math.min(...top.slice(l,r+1)),y1:Math.max(...bot.slice(l,r+1)),w:r-l+1,h:c.h,id,cols:[c.x0+l,c.x0+r]});
+ }
+ if(keep.length){ // the text line nearest the middle of the box
+  const cy=c=>(c.y0+c.y1)/2,ref=keep.reduce((p,c)=>Math.abs(cy(c)-ch/2)<Math.abs(cy(p)-ch/2)?c:p);
+  keep=keep.filter(c=>Math.abs(cy(c)-cy(ref))<.6*Hd);
+  if(bar){ // only the right-most group: the value sits at the end of the bar
+   keep.sort((a,b)=>a.x0-b.x0);const groups=[[keep[0]]];
+   for(let i=1;i<keep.length;i++){const L=groups[groups.length-1],pr=L[L.length-1];(keep[i].x0-pr.x1>1.1*Hd)?groups.push([keep[i]]):L.push(keep[i])}
+   keep=groups[groups.length-1];
+  }
+  const gx0=Math.min(...keep.map(c=>c.x0)),gx1=Math.max(...keep.map(c=>c.x1)),gy0=Math.min(...keep.map(c=>c.y0)),gy1=Math.max(...keep.map(c=>c.y1));
+  for(const c of comps){const sq=Math.abs(c.w-c.h)<=Math.max(2,.6*Math.max(c.w,c.h));
+   if(sq&&c.h<.4*Hd&&c.x0>gx0&&c.x1<gx1&&c.y1>gy0+.6*(gy1-gy0)&&c.y1<=gy1+2)keep.push({...c,id:comps.indexOf(c)})} // decimal point
+ }
+ if(!keep.length)return{ocr:c,thumb:c.toDataURL('image/jpeg',.8)};
+ for(const k of keep)for(let yy=k.y0;yy<=k.y1;yy++)for(let xx=Math.max(k.x0,xcutW);xx<=Math.min(k.x1,xend);xx++){const j=yy*cw+xx;if(lab[j]===k.id)mask[j]=1}
+ const bx0=Math.max(0,Math.min(...keep.map(c=>c.x0))-2),bx1=Math.min(cw-1,Math.max(...keep.map(c=>c.x1))+2);let by0=Math.min(...keep.map(c=>c.y0)),by1=Math.max(...keep.map(c=>c.y1));
+ const big=keep.filter(c=>c.h>=.85*Hd);if(big.length){by0=Math.max(0,Math.min(by0,...big.map(c=>c.y0))-2);by1=Math.min(ch-1,Math.max(by1,...big.map(c=>c.y1))+2)}
+ const sc=Math.max(.3,Math.min(3,44/(by1-by0+1))),M=16,o=document.createElement('canvas');o.width=Math.round((bx1-bx0+1)*sc)+M*2;o.height=Math.round((by1-by0+1)*sc)+M*2;
+ const t=document.createElement('canvas');t.width=bx1-bx0+1;t.height=by1-by0+1;const tg=t.getContext('2d'),ti=tg.createImageData(t.width,t.height);
+ for(let yy=by0;yy<=by1;yy++)for(let xx=bx0;xx<=bx1;xx++){const i=yy*cw+xx,v=(ink0[i]&&!mask[i])?255:Math.min(255,gray[i]+(255-th)*.15),j=((yy-by0)*t.width+(xx-bx0))*4;ti.data[j]=ti.data[j+1]=ti.data[j+2]=v;ti.data[j+3]=255} // original gray of the number, other marks erased
+ tg.putImageData(ti,0,0);const og=o.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,o.width,o.height);og.imageSmoothingEnabled=true;og.drawImage(t,M,M,o.width-M*2,o.height-M*2);
+ // thumbnail: the original photo around the found number
+ const m=Hd*.6,tx=Math.max(0,bx0-m),ty=Math.max(0,by0-m),tw=Math.min(cw-tx,bx1-bx0+m*2),th2=Math.min(ch-ty,by1-by0+m*2),tc=document.createElement('canvas');tc.width=tw;tc.height=th2;tc.getContext('2d').drawImage(c,tx,ty,tw,th2,0,0,tw,th2);
+ const o2=document.createElement('canvas');o2.width=o.width;o2.height=o.height;const g2=o2.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,o2.width,o2.height); // black/white version as a second opinion
+ for(let yy=by0;yy<=by1;yy++)for(let xx=bx0;xx<=bx1;xx++){const v=mask[yy*cw+xx]?0:255,j=((yy-by0)*t.width+(xx-bx0))*4;ti.data[j]=ti.data[j+1]=ti.data[j+2]=v}
+ tg.putImageData(ti,0,0);g2.drawImage(t,M,M,o2.width-M*2,o2.height-M*2);
+ return{ocr:o,ocr2:o2,thumb:tc.toDataURL('image/jpeg',.85)};
+}
+function cleanNum(text,dec){
+ const m=(text||'').replace(/[^\d.]/g,' ').match(/\d+(?:\.\d*)?/);if(!m)return NaN;
+ let[i,f='']=m[0].split('.');
+ if(dec===0)return parseFloat(i);
+ if(!f&&i.length>dec&&!m[0].includes('.'))f=i.slice(-dec),i=i.slice(0,-dec); // dot not seen: put it back
+ return parseFloat(i+'.'+(f.slice(0,dec)||'0'));
+}
+async function runOCR(){
+ ib.open('辨識中','<span id="pTxt">準備中…</span><div class="prog"><i id="pBar"></i></div>');
+ $('ibFields').classList.add('hidden');$('ibTools').classList.add('hidden');
+ $('ibStage').innerHTML='';$('ibFoot').innerHTML='';
+ const setP=(v,t)=>{$('pBar').style.width=v*100+'%';$('pTxt').textContent=t};
+ const out={},thumbs={},list=IBF.filter(f=>tpl.boxes[f.k]);
+ try{
+  const w=await getOCR(setP);
+  for(let i=0;i<list.length;i++){const f=list[i];setP(.25+.75*i/list.length,`讀取 ${f.n}（${i+1}/${list.length}）`);
+   const c=crop(tpl.boxes[f.k],f.bar);thumbs[f.k]=c.thumb;
+   const good=t=>{const m=(t||'').replace(/[^\d.]/g,'').match(/^(\d{1,3})(\.\d+)?/);return !!m&&(f.d===0?!m[2]:!!m[2])};
+   let data=(await w.recognize(c.ocr)).data;
+   if(!good(data.text)||data.confidence<70){ // unsure: try another reading mode and the black/white copy, keep the most confident sensible answer
+    const tries=[[c.ocr,'13'],[c.ocr2,'7'],[c.ocr2,'13']];let best=good(data.text)?data:null;
+    for(const[img,psm]of tries){if(!img)continue;await w.setParameters({tessedit_pageseg_mode:psm});const r=(await w.recognize(img)).data;if(good(r.text)&&(!best||r.confidence>best.confidence))best=r;if(best&&best.confidence>=80)break}
+    await w.setParameters({tessedit_pageseg_mode:'7'});if(best)data=best}
+   const v=cleanNum(data.text,f.d);if(!isNaN(v))out[f.k]=v}
+ }catch(e){console.error(e);toast('辨識失敗，請手動輸入')}
+ showResult(out,thumbs,today());
+}
+
+/* step 4: check / fix numbers, then save */
+function showResult(vals,thumbs,date){
+ const prevR=inbody[date]||{};vals={...(thumbs?{}:prevR),...vals};
+ ib.open(thumbs?'確認辨識結果':'InBody 數值',thumbs?'請對照左邊的小圖確認數字，讀錯的直接改。<b>評估</b>預設依 % 判斷，可以改成跟紙上一樣。':'輸入結果紙上的數字，不需要的欄位留白。');
+ $('ibFields').classList.add('hidden');$('ibTools').classList.add('hidden');
+ let h=`<div class="res"><div class="it" style="grid-column:1/-1"><label for="rDate">量測日期</label><input type="date" id="rDate" value="${date}"></div>`,g='';
+ for(const f of IBF){if(f.g!==g){g=f.g;h+=`<h3>${g}</h3>`}
+  h+=`<div class="it"><label for="r_${f.k}">${f.n}</label>${thumbs?.[f.k]?`<img src="${thumbs[f.k]}" alt="">`:''}<input type="number" step="0.01" inputmode="decimal" id="r_${f.k}" value="${vals[f.k]!=null?Number(vals[f.k]).toFixed(f.d):''}"></div>`;
+  if(f.g==='部位別肌肉分析'&&f.k.endsWith('_p')){const k=f.k.slice(0,2),ov=vals[k+'_ev']||'';h+=`<div class="it" style="grid-column:1/-1;margin-top:-4px"><label for="r_${k}_ev">${SEGS.find(s=>s[0]===k)[1]} 評估</label><select id="r_${k}_ev"><option value="">依 % 自動判斷</option>${Object.entries(EVT).map(([a,b])=>`<option value="${a}" ${ov===a?'selected':''}>${b}</option>`).join('')}</select></div>`}}
+ $('ibStage').innerHTML=h+'</div>';
+ $('ibFoot').innerHTML='<button class="pri" id="rSave">儲存這次 InBody</button>';
+ $('rSave').addEventListener('click',()=>{
+  const d=$('rDate').value||today(),r={date:d,t:Date.now()};
+  for(const f of IBF){const v=$('r_'+f.k).value;if(v!=='')r[f.k]=Number(v)}
+  for(const[k]of SEGS){const v=$('r_'+k+'_ev').value;if(v)r[k+'_ev']=v}
+  inbody[d]=r;saveIB();ibSel=d;ib.close();drawStatus();show('status');toast('已儲存 '+d+' 的 InBody');
+ });
+}
+
 /* ---------- shell ---------- */
-const TITLES={log:'今日訓練',trend:'體重趨勢',plan:'月計畫',more:'更多'};
+const TITLES={log:'今日訓練',trend:'體重趨勢',plan:'月計畫',status:'目前狀態',more:'更多'};
 function show(v){for(const k in TITLES)$('v-'+k).classList.toggle('hidden',k!==v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v!=='log')$('ttl').textContent=TITLES[v];else loadDay($('fDate').value);if(v==='trend')drawChart();scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)show(v)});
 function renderKpi(){
@@ -395,9 +1003,9 @@ function renderKpi(){
  $('kD').textContent=last&&prev?((last.weight-prev.weight>0?'+':'')+fmt(last.weight-prev.weight)):'—';
  const m=today().slice(0,7);$('kM').textContent=sorted().filter(l=>l.date.slice(0,7)===m&&((l.ex||[]).length||l.mins)).length;
 }
-function renderAll(){renderKpi();drawChart();drawStats();drawGoal();drawHist();drawCal()}
+function renderAll(){renderKpi();drawChart();drawStats();drawHist();drawCal();drawStatus()}
 const t0=new Date();$('todayTxt').textContent=t0.getFullYear()+'/'+(t0.getMonth()+1)+'/'+t0.getDate()+'（週'+WD[t0.getDay()]+'）';
-$('fDate').value=today();loadDay(today());drawPlanForm();renderAll();
+$('fDate').value=today();loadDay(today());drawWeek();renderAll();
 connect();
 /* reopening the app the next day jumps straight to the new day */
 let openedOn=today();

@@ -1,6 +1,7 @@
 // Keeps the app working offline. Bump VERSION whenever index.html changes.
-const VERSION = 'gym-v1';
-const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png'];
+const VERSION = 'gym-v5';
+const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
+  './tesseract.min.js', './worker.min.js', './tesseract-core-lstm.wasm.js', './ocr-eng.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
