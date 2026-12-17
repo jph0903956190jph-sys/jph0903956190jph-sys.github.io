@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="健身日誌">
+<meta name="theme-color" content="#ff4d2e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>健身日誌</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#141414,#f1f0ec);--mute:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e4e2dc,#2c2f33);--acc:#ff4d2e;--sup:light-dark(#1b4e6b,#7cc3e8);--soft:light-dark(#ffe9e4,#3a1f19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,.num{font-family:-apple-system,"SF Pro Display","PingFang TC",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px}
+:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:#fff;padding:18px 0 22px}
+header h1{font-size:36px}
+header .sub{display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.95;margin-top:6px;gap:8px}
+#sync{background:rgba(0,0,0,.18);border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.kpis div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px}
+.kpis b{display:block;font:700 26px -apple-system,system-ui,sans-serif}
+.kpis span{font-size:13px}
+</style>
+<header>
+ <div class="wrap">
+  <h1 id="ttl">今日訓練</h1>
+  <div class="sub"><span id="todayTxt"></span><span id="sync">本機儲存</span></div>
+  <div class="kpis">
+   <div><b id="kW">—</b><span>最新體重 kg</span></div>
+   <div><b id="kD">—</b><span>近 7 天變化</span></div>
+   <div><b id="kM">—</b><span>本月訓練天數</span></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.ex{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr)) 40px;gap:6px;align-items:center;margin-bottom:6px}
+.ex input{padding:8px;text-align:center}.ex input:first-child{text-align:start}
+.ex button{min-height:40px;padding:0;border:0;background:none;color:var(--mute);font-size:22px}
+.exh{font-size:12px;color:var(--mute);margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:36px;border-radius:99px;font-size:14px;padding:0 12px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.energy{display:flex;gap:6px}.energy button{flex:1;padding:0}
+.energy button.on{background:var(--sup);color:#fff;border-color:var(--sup)}
+.save{display:flex;gap:10px;margin:16px 0}.save .pri{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+</style>
+<main class="wrap">
+<section id="v-log">
+ <div class="card">
+  <div class="row">
+   <div><label for="fDate">日期</label><input type="date" id="fDate"></div>
+   <div><label for="fW">體重 kg</label><input type="number" id="fW" inputmode="decimal" step="0.1" placeholder="例 72.4"></div>
+   <div><label for="fF">體脂 %</label><input type="number" id="fF" inputmode="decimal" step="0.1" placeholder="選填"></div>
+  </div>
+ </div>
+ <div class="card">
+  <label>今天練什麼</label>
+  <div class="chips" id="focusChips"></div>
+  <div class="exh ex" style="margin:10px 0 4px"><span>動作</span><span style="text-align:center">組</span><span style="text-align:center">次</span><span style="text-align:center">kg</span><span></span></div>
+  <div id="exList"></div>
+  <div class="chips" id="presetChips"></div>
+  <button id="addEx" style="width:100%">＋ 新增動作</button>
+ </div>
+ <div class="card">
+  <div class="row">
+   <div><label for="fCardio">有氧</label><select id="fCardio"><option value="">無</option><option>跑步機</option><option>飛輪</option><option>划船機</option><option>橢圓機</option><option>爬梯機</option><option>戶外跑</option><option>其他</option></select></div>
+   <div><label for="fMins">有氧分鐘</label><input type="number" id="fMins" inputmode="numeric" placeholder="0"></div>
+  </div>
+  <label style="margin-top:12px">精神狀態</label>
+  <div class="energy" id="energy"></div>
+  <label for="fNote" style="margin-top:12px">備註</label>
+  <textarea id="fNote" rows="2" placeholder="睡眠、飲食、哪裡痠痛、PR…"></textarea>
+ </div>
+ <div class="save"><button id="delDay">刪除</button><button class="pri" id="saveDay">儲存這天紀錄</button></div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:38px;font-size:14px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#chart{width:100%;height:220px;display:block;margin-top:10px}
+.big{font-size:34px;font-weight:700}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat div{border:1px solid var(--line);border-radius:14px;padding:10px}
+.stat span{font-size:13px;color:var(--mute)}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--acc)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;cursor:pointer}
+.hist li:first-child{border-top:0}
+.hist .d{font:700 19px -apple-system,system-ui,sans-serif;width:52px;text-align:center;line-height:1}
+.hist .d small{display:block;font-size:12px;color:var(--mute);font-family:inherit}
+.hist .s{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist .w{font:700 19px -apple-system,system-ui,sans-serif}
+</style>
+<section id="v-trend" class="hidden">
+ <div class="card">
+  <div class="seg" id="rangeSeg"><button data-r="30" class="on">30 天</button><button data-r="90">90 天</button><button data-r="365">一年</button><button data-r="0">全部</button></div>
+  <svg id="chart" role="img" aria-label="體重趨勢圖"></svg>
+ </div>
+ <div class="card">
+  <h2 style="font-size:24px">目標進度</h2>
+  <div id="goalBox" style="margin-top:8px;color:var(--mute)">到「月計畫」設定本月目標體重後，這裡會顯示進度。</div>
+ </div>
+ <div class="card">
+  <div class="stat" id="statBox"></div>
+ </div>
+ <div class="card">
+  <h2 style="font-size:24px;margin-bottom:6px">歷史紀錄</h2>
+  <ul class="hist" id="histList"></ul>
+ </div>
+</section>
+
+<style>
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mnav h2{font-size:30px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center}
+.cal .c{aspect-ratio:1/1.15;border-radius:10px;border:1px solid var(--line);padding:3px;font-size:11px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;overflow:hidden}
+.cal .c b{font-size:13px}
+.cal .c.done{background:var(--acc);border-color:var(--acc);color:#fff}
+.cal .c.rest{opacity:.55}
+.cal .c.today{outline:2px solid var(--sup);outline-offset:1px}
+.cal .c.e{border:0;cursor:default}
+.wk{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;margin-bottom:8px}
+.wk b{text-align:center}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}
+</style>
+<section id="v-plan" class="hidden">
+ <div class="card">
+  <div class="mnav"><button id="mPrev" aria-label="上個月">‹</button><h2 id="mTitle"></h2><button id="mNext" aria-label="下個月">›</button></div>
+  <div class="cal" id="cal"></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>已訓練</span><span><i style="border:1px solid var(--line)"></i>計畫日（顯示部位）</span></div>
+ </div>
+ <div class="card">
+  <h2 style="font-size:24px">本月總結</h2>
+  <div class="stat" id="mSum" style="margin-top:10px"></div>
+ </div>
+ <div class="card">
+  <h2 style="font-size:24px;margin-bottom:10px">本月目標</h2>
+  <div class="row">
+   <div><label for="pTarget">目標體重 kg</label><input type="number" id="pTarget" inputmode="decimal" step="0.1"></div>
+   <div><label for="pDays">目標訓練天數</label><input type="number" id="pDays" inputmode="numeric"></div>
+  </div>
+  <label for="pGoal" style="margin-top:12px">這個月想達成</label>
+  <textarea id="pGoal" rows="2" placeholder="例：深蹲突破 100kg、每週 3 次有氧"></textarea>
+ </div>
+ <div class="card">
+  <h2 style="font-size:24px;margin-bottom:10px">每週分配</h2>
+  <div id="weekPlan"></div>
+ </div>
+ <div class="save"><button id="copyPrev">沿用上月</button><button class="pri" id="savePlan">儲存月計畫</button></div>
+</section>
+
+<style>
+.io textarea{font-size:13px;font-family:ui-monospace,monospace}
+.io p{font-size:14px;color:var(--mute);margin:6px 0 10px}
+</style>
+<section id="v-more" class="hidden">
+ <div class="card io">
+  <h2 style="font-size:24px">備份資料</h2>
+  <p>資料只存在這支手機裡。建議每兩週按一次「備份到檔案」，存到 iCloud 雲碟，換手機或誤刪時可以還原。<br><b id="bkHint"></b></p>
+  <div class="save"><button class="pri" id="bkSave">備份到檔案</button></div>
+  <label for="bkFile" style="margin-top:4px">從備份檔還原（同日期會被覆蓋）</label>
+  <input type="file" id="bkFile" accept=".json,application/json">
+ </div>
+ <div class="card io">
+  <h2 style="font-size:24px">加到 iPhone 主畫面</h2>
+  <p>在 Safari 打開這個網址 → 點「分享」→「加入主畫面」。之後點桌面圖示就直接進到今天的記錄頁，沒有網址列，也能離線使用。</p>
+ </div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;border-radius:0;background:none;min-height:62px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc);font-weight:700}
+</style>
+<nav>
+ <button data-v="log" class="on"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>記錄</button>
+ <button data-v="trend"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>趨勢</button>
+ <button data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>月計畫</button>
+ <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>更多</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ds(new Date());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WD=['日','一','二','三','四','五','六'];
+const FOCUS=['胸','背','腿','肩','手臂','核心','全身','有氧','休息'];
+const PRESET={胸:['槓鈴臥推','啞鈴上斜推','蝴蝶機夾胸','雙槓撐體'],背:['引體向上','滑輪下拉','槓鈴划船','坐姿划船','硬舉'],腿:['深蹲','腿推機','羅馬尼亞硬舉','腿伸屈','腿後勾','提踵'],肩:['肩推','側平舉','反向飛鳥','臉拉'],手臂:['槓鈴彎舉','錘式彎舉','三頭下壓','過頭三頭伸展'],核心:['棒式','懸垂舉腿','健腹輪','俄羅斯轉體'],全身:['深蹲','臥推','硬舉','肩推','引體向上'],有氧:[],休息:[]};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1800)};
+
+/* ---------- storage: on this phone (localStorage) ---------- */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('gym.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('gym.'+k,JSON.stringify(v));return true}catch{return false}}};
+let logs=LS.get('logs',{}),plans=LS.get('plans',{});
+function cache(){const ok=LS.set('logs',logs)&&LS.set('plans',plans);if(!ok)toast('儲存失敗，請先備份資料')}
+async function put(c,id,obj){
+ const m=c==='logs'?logs:plans;
+ if(obj)m[id]=obj;else delete m[id];
+ cache();LS.set('lastEdit',Date.now());backupHint();
+}
+function setSync(t){$('sync').textContent=t}
+async function connect(){
+ try{if(navigator.storage?.persist){const p=await navigator.storage.persisted()||await navigator.storage.persist();setSync(p?'資料存在手機':'存在手機')}}catch{}
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ backupHint();
+}
+function backupHint(){
+ const last=LS.get('lastBackup',0),n=Object.keys(logs).length;
+ const days=Math.floor((Date.now()-last)/864e5);
+ const el=$('bkHint');if(!el)return;
+ el.textContent=last?`上次備份：${days===0?'今天':days+' 天前'}`:'還沒備份過';
+ $('sync').textContent=n&&(!last||days>=14)?'該備份了':'資料存在手機';
+}
+
+/* ---------- log form ---------- */
+let cur={focus:[],ex:[],energy:0};
+function exRow(e,i){return `<div class="ex" data-i="${i}"><input aria-label="動作" value="${esc(e.n)}" data-k="n" placeholder="動作名稱"><input aria-label="組數" value="${esc(e.s)}" data-k="s" inputmode="numeric"><input aria-label="次數" value="${esc(e.r)}" data-k="r" inputmode="numeric"><input aria-label="重量" value="${esc(e.w)}" data-k="w" inputmode="decimal"><button aria-label="移除" data-del="${i}">×</button></div>`}
+function drawForm(){
+ $('focusChips').innerHTML=FOCUS.map(f=>`<button data-f="${f}" class="${cur.focus.includes(f)?'on':''}">${f}</button>`).join('');
+ $('exList').innerHTML=cur.ex.map(exRow).join('');
+ const ps=[...new Set(cur.focus.flatMap(f=>PRESET[f]||[]))].filter(n=>!cur.ex.some(e=>e.n===n));
+ $('presetChips').innerHTML=ps.map(n=>`<button data-p="${esc(n)}">＋ ${esc(n)}</button>`).join('');
+ $('energy').innerHTML=[1,2,3,4,5].map(n=>`<button data-e="${n}" class="${cur.energy===n?'on':''}">${['','很累','偏累','普通','不錯','超好'][n]}</button>`).join('');
+}
+function lastFor(name){const ks=Object.keys(logs).sort().reverse();for(const k of ks){if(k>=$('fDate').value)continue;const e=(logs[k].ex||[]).find(x=>x.n===name);if(e)return e}return null}
+function loadDay(d){
+ const L=logs[d];
+ $('fW').value=L?.weight??'';$('fF').value=L?.fat??'';$('fCardio').value=L?.cardio??'';$('fMins').value=L?.mins??'';$('fNote').value=L?.note??'';
+ if(!L){const p=plans[d.slice(0,7)];const wd=parse(d).getDay()||7;const f=p?.week?.[wd]?.focus;cur={focus:f?[f]:[],ex:[],energy:0}}
+ else cur={focus:[...(L.focus||[])],ex:(L.ex||[]).map(e=>({...e})),energy:L.energy||0};
+ $('delDay').classList.toggle('hidden',!L);
+ $('ttl').textContent=d===today()?'今日訓練':parse(d).getMonth()+1+'/'+parse(d).getDate()+' 訓練';
+ drawForm();
+}
+$('fDate').addEventListener('change',e=>loadDay(e.target.value));
+$('focusChips').addEventListener('click',e=>{const f=e.target.dataset.f;if(!f)return;cur.focus=cur.focus.includes(f)?cur.focus.filter(x=>x!==f):[...cur.focus,f];drawForm()});
+$('presetChips').addEventListener('click',e=>{const n=e.target.closest('button')?.dataset.p;if(!n)return;const l=lastFor(n);cur.ex.push({n,s:l?.s??'3',r:l?.r??'10',w:l?.w??''});drawForm()});
+$('addEx').addEventListener('click',()=>{cur.ex.push({n:'',s:'3',r:'10',w:''});drawForm();$('exList').lastElementChild?.querySelector('input')?.focus()});
+$('exList').addEventListener('input',e=>{const r=e.target.closest('.ex');if(r&&e.target.dataset.k)cur.ex[r.dataset.i][e.target.dataset.k]=e.target.value});
+$('exList').addEventListener('click',e=>{const i=e.target.dataset.del;if(i!=null){cur.ex.splice(+i,1);drawForm()}});
+$('energy').addEventListener('click',e=>{const n=+e.target.dataset.e;if(n){cur.energy=cur.energy===n?0:n;drawForm()}});
+$('saveDay').addEventListener('click',async()=>{
+ const d=$('fDate').value;if(!d)return;
+ const num=v=>v===''?null:Number(v);
+ const o={date:d,weight:num($('fW').value),fat:num($('fF').value),focus:cur.focus,ex:cur.ex.filter(e=>e.n.trim()),cardio:$('fCardio').value,mins:num($('fMins').value),energy:cur.energy,note:$('fNote').value.trim(),t:Date.now()};
+ await put('logs',d,o);$('delDay').classList.remove('hidden');renderAll();toast('已儲存 '+d);
+});
+let delArm=0;
+$('delDay').addEventListener('click',async()=>{
+ if(Date.now()-delArm>3000){delArm=Date.now();$('delDay').textContent='再按一次確認';setTimeout(()=>$('delDay').textContent='刪除',3000);return}
+ await put('logs',$('fDate').value,null);$('delDay').textContent='刪除';loadDay($('fDate').value);renderAll();toast('已刪除');
+});
+
+/* ---------- trend ---------- */
+let range=30;
+const sorted=()=>Object.values(logs).sort((a,b)=>a.date<b.date?-1:1);
+function weights(days){const all=sorted().filter(l=>l.weight!=null);if(!days)return all;const from=new Date();from.setDate(from.getDate()-days);const f=ds(from);return all.filter(l=>l.date>=f)}
+function drawChart(){
+ const svg=$('chart'),W=svg.clientWidth||320,H=220,P={l:36,r:12,t:12,b:26};
+ const pts=weights(range);
+ if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">記錄兩天以上體重就會出現曲線</text>`;return}
+ const xs=pts.map(p=>parse(p.date).getTime()),ys=pts.map(p=>p.weight);
+ let y0=Math.min(...ys),y1=Math.max(...ys);const tgt=plans[today().slice(0,7)]?.target;
+ if(tgt){y0=Math.min(y0,tgt);y1=Math.max(y1,tgt)}
+ if(y1-y0<1){y0-=.5;y1+=.5}const pd=(y1-y0)*.1;y0-=pd;y1+=pd;
+ const x0=xs[0],x1=xs[xs.length-1]||x0+1;
+ const X=t=>P.l+(t-x0)/(x1-x0||1)*(W-P.l-P.r),Y=v=>P.t+(y1-v)/(y1-y0)*(H-P.t-P.b);
+ let g='';for(let i=0;i<=3;i++){const v=y0+(y1-y0)*i/3;g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(1)}</text>`}
+ const lab=t=>{const d=new Date(t);return d.getMonth()+1+'/'+d.getDate()};
+ g+=`<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--mute)">${lab(x0)}</text><text x="${W-P.r}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${lab(x1)}</text>`;
+ if(tgt)g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(tgt)}" y2="${Y(tgt)}" stroke="var(--sup)" stroke-dasharray="5 4"/><text x="${W-P.r}" y="${Y(tgt)-5}" text-anchor="end" font-size="11" fill="var(--sup)">目標 ${tgt}</text>`;
+ const line=pts.map((p,i)=>(i?'L':'M')+X(xs[i]).toFixed(1)+' '+Y(p.weight).toFixed(1)).join('');
+ const area=line+`L${X(x1)} ${H-P.b}L${X(x0)} ${H-P.b}Z`;
+ const last=pts[pts.length-1];
+ g+=`<path d="${area}" fill="var(--acc)" opacity=".12"/><path d="${line}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ if(pts.length<=60)g+=pts.map((p,i)=>`<circle cx="${X(xs[i])}" cy="${Y(p.weight)}" r="2.5" fill="var(--acc)"/>`).join('');
+ g+=`<circle cx="${X(x1)}" cy="${Y(last.weight)}" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe($('chart'));
+$('rangeSeg').addEventListener('click',e=>{const r=e.target.dataset.r;if(r==null)return;range=+r;[...$('rangeSeg').children].forEach(b=>b.classList.toggle('on',b===e.target));drawChart();drawStats()});
+function vol(l){return(l.ex||[]).reduce((s,e)=>s+(+e.s||0)*(+e.r||0)*(+e.w||0),0)}
+const fmt=(v,d=1)=>v==null||isNaN(v)?'—':(+v).toFixed(d);
+function drawStats(){
+ const w=weights(range),all=sorted(),from=new Date();from.setDate(from.getDate()-(range||9999));
+ const inR=all.filter(l=>!range||l.date>=ds(from)),trained=inR.filter(l=>(l.ex||[]).length||l.mins);
+ const ch=w.length>1?w[w.length-1].weight-w[0].weight:null;
+ const avg=w.length?w.reduce((s,l)=>s+l.weight,0)/w.length:null;
+ const cards=[['區間變化',ch==null?'—':(ch>0?'+':'')+fmt(ch)+' kg'],['平均體重',fmt(avg)+' kg'],['訓練天數',trained.length+' 天'],['總訓練量',Math.round(inR.reduce((s,l)=>s+vol(l),0)).toLocaleString()+' kg'],['最低體重',w.length?fmt(Math.min(...w.map(l=>l.weight)))+' kg':'—'],['有氧總時間',inR.reduce((s,l)=>s+(l.mins||0),0)+' 分']];
+ $('statBox').innerHTML=cards.map(([a,b])=>`<div><span>${a}</span><div class="big num">${esc(b)}</div></div>`).join('');
+}
+function drawGoal(){
+ const p=plans[today().slice(0,7)],w=weights(0);
+ if(!p?.target||!w.length){$('goalBox').textContent='到「月計畫」設定本月目標體重後，這裡會顯示進度。';return}
+ const m=today().slice(0,7),mw=w.filter(l=>l.date.slice(0,7)===m),start=(mw[0]||w[w.length-1]).weight,now=w[w.length-1].weight,t=p.target;
+ const pct=start===t?100:Math.max(0,Math.min(100,(start-now)/(start-t)*100));
+ const left=now-t;
+ $('goalBox').innerHTML=`<div style="color:var(--ink)"><span class="big num">${fmt(now)}</span> → 目標 <b>${fmt(t)}</b> kg</div><div class="bar"><i style="width:${pct}%"></i></div><div style="margin-top:6px;font-size:14px">${Math.abs(left)<.05?'已達成目標 🎯':'還差 '+fmt(Math.abs(left))+' kg（本月起始 '+fmt(start)+' kg）'}</div>`;
+}
+function drawHist(){
+ const all=sorted().reverse().slice(0,60);
+ $('histList').innerHTML=all.length?all.map(l=>{const d=parse(l.date);const s=[(l.focus||[]).join('・'),(l.ex||[]).map(e=>e.n).join('、'),l.mins?l.cardio+' '+l.mins+'分':''].filter(Boolean).join('｜')||'只記體重';return `<li data-d="${l.date}"><div class="d">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}</small></div><div class="s">${esc(s)}</div><div class="w">${l.weight!=null?fmt(l.weight):''}</div></li>`}).join(''):'<li style="cursor:default;color:var(--mute)">還沒有紀錄</li>';
+}
+$('histList').addEventListener('click',e=>{const d=e.target.closest('li')?.dataset.d;if(d){$('fDate').value=d;loadDay(d);show('log')}});
+
+/* ---------- monthly plan ---------- */
+let pm=today().slice(0,7);
+const mAdd=(m,n)=>{const d=parse(m+'-01');d.setMonth(d.getMonth()+n);return ds(d).slice(0,7)};
+function planOf(m){return plans[m]||{id:m,target:null,days:null,goal:'',week:{}}}
+function drawPlanForm(src){
+ const p=src||planOf(pm);$('pTarget').value=p.target??'';$('pDays').value=p.days??'';$('pGoal').value=p.goal||'';
+ $('weekPlan').innerHTML=[1,2,3,4,5,6,7].map(w=>`<div class="wk"><b>週${WD[w%7]}</b><select data-w="${w}" data-k="focus" aria-label="週${WD[w%7]}部位"><option value="">—</option>${FOCUS.map(f=>`<option ${p.week?.[w]?.focus===f?'selected':''}>${f}</option>`).join('')}</select><input data-w="${w}" data-k="note" aria-label="週${WD[w%7]}備註" placeholder="重點／動作" value="${esc(p.week?.[w]?.note)}"></div>`).join('');
+}
+function drawCal(){
+ const [y,mo]=pm.split('-').map(Number);$('mTitle').textContent=y+' 年 '+mo+' 月';
+ const first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate(),off=(first.getDay()+6)%7,p=planOf(pm),td=today();
+ let h=['一','二','三','四','五','六','日'].map(d=>`<div class="h">${d}</div>`).join('')+'<div class="c e"></div>'.repeat(off);
+ for(let i=1;i<=n;i++){const d=pm+'-'+pad(i),wd=new Date(y,mo-1,i).getDay()||7,L=logs[d],done=L&&((L.ex||[]).length||L.mins),f=done?(L.focus||[]).join(''):p.week?.[wd]?.focus||'';
+  h+=`<div class="c ${done?'done':''} ${!done&&f==='休息'?'rest':''} ${d===td?'today':''}" data-d="${d}"><b>${i}</b><span>${esc(f)}</span>${L?.weight!=null?`<span>${fmt(L.weight)}</span>`:''}</div>`}
+ $('cal').innerHTML=h;
+ const ml=sorted().filter(l=>l.date.slice(0,7)===pm),tr=ml.filter(l=>(l.ex||[]).length||l.mins),w=ml.filter(l=>l.weight!=null);
+ const ch=w.length>1?w[w.length-1].weight-w[0].weight:null;
+ const planned=Array.from({length:n},(_,i)=>p.week?.[new Date(y,mo-1,i+1).getDay()||7]?.focus).filter(f=>f&&f!=='休息').length;
+ const goalDays=p.days||planned||0;
+ const cards=[['訓練天數',tr.length+(goalDays?' / '+goalDays:'')+' 天'],['體重變化',ch==null?'—':(ch>0?'+':'')+fmt(ch)+' kg'],['平均體重',w.length?fmt(w.reduce((s,l)=>s+l.weight,0)/w.length)+' kg':'—'],['總訓練量',Math.round(ml.reduce((s,l)=>s+vol(l),0)).toLocaleString()+' kg']];
+ $('mSum').innerHTML=cards.map(([a,b])=>`<div><span>${a}</span><div class="big num">${esc(b)}</div></div>`).join('')+(p.goal?`<div style="grid-column:1/-1"><span>本月目標</span><div>${esc(p.goal)}</div></div>`:'');
+}
+$('mPrev').addEventListener('click',()=>{pm=mAdd(pm,-1);drawCal();drawPlanForm()});
+$('mNext').addEventListener('click',()=>{pm=mAdd(pm,1);drawCal();drawPlanForm()});
+$('cal').addEventListener('click',e=>{const d=e.target.closest('.c')?.dataset.d;if(d){$('fDate').value=d;loadDay(d);show('log')}});
+function readPlan(){const num=v=>v===''?null:Number(v);const week={};document.querySelectorAll('#weekPlan [data-w]').forEach(el=>{(week[el.dataset.w]??={})[el.dataset.k]=el.value});return{id:pm,target:num($('pTarget').value),days:num($('pDays').value),goal:$('pGoal').value.trim(),week,t:Date.now()}}
+$('savePlan').addEventListener('click',async()=>{await put('plans',pm,readPlan());renderAll();toast('月計畫已儲存')});
+$('copyPrev').addEventListener('click',()=>{const prev=plans[mAdd(pm,-1)];if(!prev){toast('上個月沒有計畫');return}drawPlanForm(prev);toast('已帶入上月內容，記得按儲存')});
+
+/* ---------- backup ---------- */
+$('bkSave').addEventListener('click',async()=>{
+ const name='健身日誌備份-'+today()+'.json';
+ const blob=new Blob([JSON.stringify({app:'gym-log',v:1,at:Date.now(),logs,plans})],{type:'application/json'});
+ const done=()=>{LS.set('lastBackup',Date.now());backupHint();toast('備份完成')};
+ try{
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:name});done();return}
+ }catch(e){if(e?.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);done();
+});
+$('bkFile').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ try{const o=JSON.parse(await f.text());let n=0;
+  for(const[k,v]of Object.entries(o.logs||{})){logs[k]=v;n++}
+  for(const[k,v]of Object.entries(o.plans||{}))plans[k]=v;
+  cache();renderAll();loadDay($('fDate').value);toast('已還原 '+n+' 天紀錄')}
+ catch{toast('檔案格式不正確')}
+ e.target.value='';
+});
+
+/* ---------- shell ---------- */
+const TITLES={log:'今日訓練',trend:'體重趨勢',plan:'月計畫',more:'更多'};
+function show(v){for(const k in TITLES)$('v-'+k).classList.toggle('hidden',k!==v);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v!=='log')$('ttl').textContent=TITLES[v];else loadDay($('fDate').value);if(v==='trend')drawChart();scrollTo(0,0)}
+document.querySelector('nav').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)show(v)});
+function renderKpi(){
+ const w=weights(0),last=w[w.length-1];$('kW').textContent=last?fmt(last.weight):'—';
+ const a=new Date();a.setDate(a.getDate()-7);const prev=w.filter(l=>l.date<=ds(a)).pop();
+ $('kD').textContent=last&&prev?((last.weight-prev.weight>0?'+':'')+fmt(last.weight-prev.weight)):'—';
+ const m=today().slice(0,7);$('kM').textContent=sorted().filter(l=>l.date.slice(0,7)===m&&((l.ex||[]).length||l.mins)).length;
+}
+function renderAll(){renderKpi();drawChart();drawStats();drawGoal();drawHist();drawCal()}
+const t0=new Date();$('todayTxt').textContent=t0.getFullYear()+'/'+(t0.getMonth()+1)+'/'+t0.getDate()+'（週'+WD[t0.getDay()]+'）';
+$('fDate').value=today();loadDay(today());drawPlanForm();renderAll();
+connect();
+/* reopening the app the next day jumps straight to the new day */
+let openedOn=today();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const t=today();if(t!==openedOn){if($('fDate').value===openedOn){$('fDate').value=t;loadDay(t)}openedOn=t;const d=new Date();$('todayTxt').textContent=d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+'（週'+WD[d.getDay()]+'）';renderAll()}});
+}
+</script>
+</body>
+</html>
