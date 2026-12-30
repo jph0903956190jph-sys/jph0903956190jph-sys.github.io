@@ -1,5 +1,5 @@
 // Keeps the app working offline. Bump VERSION whenever index.html changes.
-const VERSION = 'gym-v6';
+const VERSION = 'gym-v9';
 const FILES = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png',
   './tesseract.min.js', './worker.min.js', './tesseract-core-lstm.wasm.js', './ocr-eng.js'];
 

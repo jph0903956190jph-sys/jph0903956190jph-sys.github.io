@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#141414,#f1f0ec);--mute:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e4e2dc,#2c2f33);--acc:#ff4d2e;--sup:light-dark(#1b4e6b,#7cc3e8);--soft:light-dark(#ffe9e4,#3a1f19)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{overscroll-behavior:none}.sheet .body,#aiS .msgs,#ib .stage{overscroll-behavior:contain}
+html,body{overscroll-behavior:none}html{min-height:100%}body{box-sizing:border-box;min-height:100vh;min-height:100lvh} /* short pages (更多) still fill the screen, so iPhone keeps the tab bar at the bottom */.sheet .body,#aiS .msgs,#ib .stage{overscroll-behavior:contain}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 h1,h2,.num{font-family:-apple-system,"SF Pro Display","PingFang TC",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
@@ -632,7 +632,7 @@ async function connect(){
   const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
   if(!d||!u)throw 0;
   uid=await u.id();if(!uid)throw 0;db=d;
-  await pullAll();
+  await pullAll();restoreRest();
  }catch(e){db=null;setSync('只存在這台裝置')}
  backupHint();
 }
@@ -835,7 +835,10 @@ $('goCardio').addEventListener('click',openCardio);
 
 /* ---------- 重訓: today's parts, exercises, 120 s rest ---------- */
 const REST=120;
-let restEnd=LS.get('restEnd',0),restBeeped=false,lfDay=null;
+let restEnd=LS.get('restEnd',0)||(Date.now()-(settings.restEnd||0)<18e5?settings.restEnd||0:0),restBeeped=restEnd&&restEnd<Date.now(),lfDay=null;
+// the rest timer is also kept in your synced settings: inside Claude the page can reload (e.g. after locking the phone) and lose this device's storage
+function setRestEnd(v){restEnd=v;LS.set('restEnd',v);settings={...settings,restEnd:v};LS.set('settings',settings)}
+function restoreRest(){if(restEnd||!settings.restEnd||Date.now()-settings.restEnd>18e5)return;restEnd=settings.restEnd;restBeeped=restEnd<Date.now();LS.set('restEnd',restEnd);if(!$('lfS').classList.contains('hidden')){drawRest();showRest()}}
 let curX=0; // which exercise the next 「完成一組」 goes to
 const setsN=e=>Math.max(1,Math.min(10,parseInt(e.s)||3));
 function exRow(e,i){const n=setsN(e),d=Math.min(n,e.done|0),nx=i===curX&&d<n?d:-1;
@@ -895,18 +898,19 @@ function drawRest(){
  else{b.className='over';$('restFill').style.width='100%';$('restTxt').textContent=-left<1.5?'休息結束！開始下一組':`已多休息 ${mmss(-left)}，快回去練！`;
   if(!restBeeped){restBeeped=true;beep(3);keepAwake(false)}}
 }
-// every press = one set finished → tick the next box, then rest 120 s
+// press after a set = tick the next box, then rest 120 s; press when the rest is over = back to the normal button
 $('restBtn').addEventListener('click',()=>{
  if(restEnd&&restEnd>Date.now())return; // still resting: ignore taps (use 結束休息 to stop early)
+ if(restEnd){setRestEnd(0);keepAwake(false);drawRest();showRest();return} // rest is over: this tap only means "back to training", the next tap (after the set) counts it
  unlockAudio();fixCur();
  const ex=cur.ex[curX];
  if(ex&&(ex.done|0)<setsN(ex)){ex.done=(ex.done|0)+1;const n=setsN(ex);
   if(ex.done>=n){toast(`${ex.n||'這個動作'} 完成 ${n} 組！`);fixCur()}
   drawLift();saveLift()}
  else if(cur.ex.length)toast('今天的動作都做完了');
- restEnd=Date.now()+REST*1000;restBeeped=false;LS.set('restEnd',restEnd);keepAwake(true);drawRest();
+ setRestEnd(Date.now()+REST*1000);restBeeped=false;keepAwake(true);drawRest();
 });
-$('restCancel').addEventListener('click',()=>{restEnd=0;LS.set('restEnd',0);keepAwake(false);drawRest();showRest()});
+$('restCancel').addEventListener('click',()=>{setRestEnd(0);keepAwake(false);drawRest();showRest()});
 
 /* one ticker for both timers (time comes from the clock, so a locked phone doesn't lose time) */
 setInterval(()=>{
@@ -1354,8 +1358,8 @@ function drawFood(){
  $('wGoalBox').innerHTML=wg?`<div class="wbar"><i style="width:${Math.min(100,wt/wg*100)}%"></i></div><div style="font-size:14px;color:var(--mute)">目標 ${wg.toLocaleString()} ml · ${wt>=wg?'已達成 🎉':`還差 ${(wg-wt).toLocaleString()} ml`}</div>`:`<button data-goto="goals" style="min-height:30px;font-size:13px;border:0;background:none;color:var(--sup);padding:0;margin-top:4px">設定每日喝水目標</button>`;
  $('wUndo').disabled=!wa.length;
  const ord=[...f].sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal)||a.t-b.t);
- $('fdList').innerHTML=ord.length?ord.map(m=>`<div class="meal"><div class="h"><b>${esc(m.meal)}${m.src==='photo'?' 📷':''}</b><span>${Math.round(m.items.reduce((b,i)=>b+(+i.kcal||0),0)).toLocaleString()} kcal</span></div>
-  <ul>${m.items.map(i=>`<li><span>${esc(i.n)}${i.amt?`（${esc(i.amt)}）`:''}</span><span>${Math.round(+i.kcal||0)} kcal${i.p?` · ${Math.round(+i.p)} g`:''}</span></li>`).join('')}</ul>
+ $('fdList').innerHTML=ord.length?ord.map(m=>`<div class="meal"><div class="h"><b>${esc(m.meal)}${m.src==='photo'?' 📷':''}</b><span>${Math.round(m.items.reduce((b,i)=>b+(+i.kcal||0),0)).toLocaleString()} kcal · 蛋白質 ${Math.round(m.items.reduce((b,i)=>b+(+i.p||0),0))} g</span></div>
+  <ul>${m.items.map(i=>`<li><span>${esc(i.n)}${i.amt?`（${esc(i.amt)}）`:''}</span><span>${Math.round(+i.kcal||0)} kcal${i.p?` · 蛋白質 ${Math.round(+i.p)} g`:''}</span></li>`).join('')}</ul>
   <div class="act"><button data-edit="${m.id}">修改</button><button data-fdel="${m.id}">刪除</button></div></div>`).join(''):'<p style="color:var(--mute);margin:0;font-size:14px">按「拍照分析」拍下這一餐，或手動輸入。</p>';
 }
 $('fdDate').addEventListener('change',e=>{fdDay=e.target.value||today();drawFood()});
